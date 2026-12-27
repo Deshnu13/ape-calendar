@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ape Calendar Eka — 2x Urgency & Study Timer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b0f17" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121926;
+      --panel-2: #182234;
+      --border: #26344d;
+      --text: #e8eef8;
+      --muted: #93a4bf;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Sinhala, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 14px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .big-code {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      margin: 6px 0;
+    }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .timer-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 8px 0 4px;
+    }
+    .xh-readout {
+      color: var(--accent-2);
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    input, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: #06101a; border: none; }
+    .btn-success { background: var(--accent-2); color: #06180d; border: none; }
+    .btn-warn { background: var(--warn); color: #1a1102; border: none; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .conv-out {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .empty { color: var(--muted); text-align: center; padding: 14px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Ape Calendar Eka (2x Scale)</h1>
+        <div class="sub">1 xD = Normal 2 days (48h) &bull; 1 xh = Normal 2h &bull; EA Target: Oct 15, 2027 (xD-144)</div>
+      </div>
+      <div class="pill-row">
+        <div class="pill" id="liveNormalDate">Loading...</div>
+        <div class="pill" id="eaCountdown">EA Cutoff: --</div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>අද දවස (2x Sehara Date)</h2>
+        <div class="big-code" id="todayCode">xD--</div>
+        <div class="muted" id="todayMeta">--</div>
+        <div class="conv-out" id="todayReverse">--</div>
+      </section>
+
+      <section class="card">
+        <h2>2x Study Timer</h2>
+        <div class="row" style="margin-top:0;">
+          <select id="subjectSelect" aria-label="Subject">
+            <option value="A/L Physics">A/L Physics</option>
+            <option value="A/L Chemistry">A/L Chemistry</option>
+            <option value="Combined Maths">Combined Maths</option>
+            <option value="Research / OCW">Research / OCW</option>
+            <option value="SAT / English">SAT / English</option>
+          </select>
+        </div>
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <div class="xh-readout" id="xhReadout">0.00 xh (0.00 normal h)</div>
+        <div class="row">
+          <button class="btn-success" id="startBtn">Start</button>
+          <button class="btn-warn" id="pauseBtn">Pause</button>
+          <button class="btn-primary" id="saveBtn">Log Session</button>
+          <button class="btn-danger" id="resetBtn">Reset</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card" style="margin-bottom:14px;">
+      <h2>Date Converter (Normal &harr; 2x xD)</h2>
+      <div class="row">
+        <input type="date" id="normalDateInput" value="2027-10-15" />
+        <button class="btn-primary" id="toSeharaBtn">Normal &rarr; xD</button>
+        <input type="number" id="xdInput" min="1" max="200" value="144" placeholder="xD number" style="width:120px;" />
+        <button id="toNormalBtn">xD &rarr; Normal</button>
+      </div>
+      <div class="conv-out" id="converterResult">ඔක්තෝබර් 15 → xM5 | xW21 | xD-144 [TEN]</div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 style="margin:0;">Study Session Log</h2>
+        <div class="row" style="margin:0;">
+          <button id="exportBtn">Export JSON</button>
+          <button id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept="application/json" style="display:none;" />
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Date (xD)</th>
+            <th>Subject</th>
+            <th>Duration</th>
+            <th>xh</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr><td colspan="4" class="empty">තාම sessions log කරලා නැහැ.</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const MONTH_OFFSETS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+    const MONTH_NAMES = [
+      "xM1 Nivôse", "xM2 Ventôse", "xM3 Floréal",
+      "xM4 Thermidor", "xM5 Fructidor", "xM6 Vendémiaire"
+    ];
+    const DAY_NAMES = [
+      "SOL (සොල්)", "VEX (වර්තිසේ)", "FLX (ෆ්ලූහෝ)",
+      "TEN (තෙන්සියෝන්)", "SYN (සින්තේසිස්)", "AUD (අවුදිතෝරියා)", "RPT (රුප්තූරා)"
+    ];
+
+    function isLeapYear(y) {
+      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    }
+
+    function getDayOfYear(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = dateObj.getMonth();
+      const d = dateObj.getDate();
+      let doy = MONTH_OFFSETS[m] + d;
+      if (m >= 2 && isLeapYear(y)) doy += 1;
+      return doy;
+    }
+
+    function doyToDate(year, doy) {
+      const start = new Date(year, 0, 1);
+      const res = new Date(start.getTime() + (doy - 1) * 86400000);
+      return res.toISOString().slice(0, 10);
+    }
+
+    function convertDoyToSehara(doy) {
+      const xD = Math.floor((doy + 1) / 2);
+      const xW = Math.floor((xD - 1) / 7) + 1;
+      const xM = Math.floor((xD - 1) / 30) + 1;
+      const xN = (xD - 1) % 7;
+      const half = doy % 2 === 1 ? "1st Half" : "2nd Half";
+      const mLabel = MONTH_NAMES[Math.min(xM - 1, MONTH_NAMES.length - 1)] || `xM${xM}`;
+      return { xD, xW, xM, xN, half, mLabel, dayName: DAY_NAMES[xN] };
+    }
+
+    function formatHMS(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    // Persistent Timer State (timestamp-safe)
+    const TIMER_KEY = "sehara_timer_v1";
+    const LOG_KEY = "sehara_logs_v1";
+
+    let timerState = JSON.parse(localStorage.getItem(TIMER_KEY) || "null") || {
+      running: false,
+      startedAt: null,
+      accumulatedMs: 0
+    };
+
+    function getElapsedMs() {
+      if (!timerState.running || !timerState.startedAt) return timerState.accumulatedMs;
+      return timerState.accumulatedMs + (Date.now() - timerState.startedAt);
+    }
+
+    function saveTimerState() {
+      localStorage.setItem(TIMER_KEY, JSON.stringify(timerState));
+    }
+
+    function updateTodayAndEA() {
+      const now = new Date();
+      document.getElementById("liveNormalDate").textContent =
+        now.toLocaleDateString("en-CA");
+
+      const doy = getDayOfYear(now);
+      const s = convertDoyToSehara(doy);
+      document.getElementById("todayCode").textContent = `xD-${String(s.xD).padStart(2, "0")} [${s.dayName.split(" ")[0]}]`;
+      document.getElementById("todayMeta").textContent = `${s.mLabel} | xW${String(s.xW).padStart(2, "0")} | ${s.dayName}`;
+      document.getElementById("todayReverse").textContent = `DOY: ${doy} (${s.half}) • Normal 2x pair: 1 xD = 48h`;
+
+      const eaTarget = new Date(2027, 9, 15); // Oct 15, 2027
+      const diffDays = Math.ceil((eaTarget - now) / 86400000);
+      const diffXd = Math.max(0, 144 - s.xD);
+      document.getElementById("eaCountdown").textContent =
+        `EA Cutoff: ${diffDays}d (${diffXd} xD left)`;
+    }
+
+    function updateTimerUI() {
+      const ms = getElapsedMs();
+      document.getElementById("timerDisplay").textContent = formatHMS(ms);
+      const normalHours = ms / 3600000;
+      const xh = normalHours / 2;
+      document.getElementById("xhReadout").textContent =
+        `${xh.toFixed(2)} xh (${normalHours.toFixed(2)} normal h)`;
+    }
+
+    function renderLogs() {
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      const tbody = document.getElementById("logBody");
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty">තාම sessions log කරලා නැහැ.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.slice().reverse().map((item) => `
+        <tr>
+          <td>xD-${item.xD} (${item.date})</td>
+          <td>${item.subject}</td>
+          <td>${formatHMS(item.ms)}</td>
+          <td>${(item.ms / 7200000).toFixed(2)} xh</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      if (!timerState.running) {
+        timerState.running = true;
+        timerState.startedAt = Date.now();
+        saveTimerState();
+      }
+    });
+
+    document.getElementById("pauseBtn").addEventListener("click", () => {
+      if (timerState.running) {
+        timerState.accumulatedMs = getElapsedMs();
+        timerState.running = false;
+        timerState.startedAt = null;
+        saveTimerState();
+        updateTimerUI();
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      timerState = { running: false, startedAt: null, accumulatedMs: 0 };
+      saveTimerState();
+      updateTimerUI();
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const ms = getElapsedMs();
+      if (ms < 1000) return;
+      const now = new Date();
+      const s = convertDoyToSehara(getDayOfYear(now));
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      logs.push({
+        date: now.toISOString().slice(0, 10),
+        xD: s.xD,
+        subject: document.getElementById("subjectSelect").value,
+        ms
+      });
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      timerState = { running: false, startedAt: null, accumulatedMs: 0 };
+      saveTimerState();
+      updateTimerUI();
+      renderLogs();
+    });
+
+    document.getElementById("toSeharaBtn").addEventListener("click", () => {
+      const val = document.getElementById("normalDateInput").value;
+      if (!val) return;
+      const d = new Date(val + "T00:00:00");
+      const doy = getDayOfYear(d);
+      const s = convertDoyToSehara(doy);
+      document.getElementById("converterResult").textContent =
+        `${val} (DOY ${doy}, ${s.half}) → ${s.mLabel} | xW${s.xW} | xD-${s.xD} [${s.dayName}]`;
+    });
+
+    document.getElementById("toNormalBtn").addEventListener("click", () => {
+      const xD = parseInt(document.getElementById("xdInput").value, 10);
+      if (!xD || xD < 1) return;
+      const d1 = 2 * xD - 1;
+      const d2 = 2 * xD;
+      const date1 = doyToDate(2027, d1);
+      const date2 = doyToDate(2027, d2);
+      const xN = (xD - 1) % 7;
+      document.getElementById("converterResult").textContent =
+        `xD-${xD} [${DAY_NAMES[xN]}] → 2027 Normal pair: ${date1} (DOY ${d1}) & ${date2} (DOY ${d2})`;
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        timerState,
+        logs: JSON.parse(localStorage.getItem(LOG_KEY) || "[]")
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ape-calendar-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.logs)) {
+            localStorage.setItem(LOG_KEY, JSON.stringify(data.logs));
+          }
+          if (data.timerState) {
+            timerState = data.timerState;
+            saveTimerState();
+          }
+          renderLogs();
+          updateTimerUI();
+        } catch {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    updateTodayAndEA();
+    updateTimerUI();
+    renderLogs();
+    setInterval(updateTimerUI, 500);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
