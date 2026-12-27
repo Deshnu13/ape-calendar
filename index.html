@@ -3,34 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ape Calendar Eka — 2x Urgency & Study Timer</title>
+  <title>Ape Calendar Eka — 2x Urgency & Study Timer v3.20</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0b0f17" />
+  <meta name="theme-color" content="#0b0f17" id="themeColorMeta" />
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #121926;
-      --panel-2: #182234;
-      --border: #26344d;
+      --bg: #070b12;
+      --bg-glow: #0e1a2e;
+      --panel: rgba(13, 20, 33, 0.84);
+      --panel-2: rgba(20, 31, 49, 0.88);
+      --border: rgba(56, 189, 248, 0.22);
       --text: #e8eef8;
       --muted: #93a4bf;
       --accent: #38bdf8;
       --accent-2: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
+      --beam: #38bdf8;
+      --photon: #fde047;
+      --vignette: rgba(2, 5, 10, 0.62);
+    }
+    body[data-theme="oled"] {
+      --bg: #000000;
+      --bg-glow: #050a12;
+      --panel: rgba(8, 10, 14, 0.86);
+      --panel-2: rgba(16, 20, 28, 0.90);
+      --border: rgba(56, 189, 248, 0.2);
+      --text: #f5f5f5;
+      --muted: #8a8a8a;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --beam: #0ea5e9;
+      --photon: #38bdf8;
+      --vignette: rgba(0, 0, 0, 0.72);
+    }
+    body[data-theme="amber"] {
+      --bg: #0f0a04;
+      --bg-glow: #241606;
+      --panel: rgba(24, 16, 7, 0.86);
+      --panel-2: rgba(36, 25, 11, 0.90);
+      --border: rgba(245, 158, 11, 0.28);
+      --text: #fef3c7;
+      --muted: #b89e72;
+      --accent: #f59e0b;
+      --accent-2: #84cc16;
+      --beam: #f59e0b;
+      --photon: #fef08a;
+      --vignette: rgba(8, 4, 1, 0.66);
     }
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, Noto Sans Sinhala, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at 25% 15%, var(--bg-glow) 0%, var(--bg) 60%);
       color: var(--text);
       line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
+    #icsCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: auto;
+      opacity: 0.99;
+    }
+    #supernovaScreenWash {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      mix-blend-mode: screen;
+      transition: opacity 60ms linear;
+    }
+    #bgPolishOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 48%, var(--vignette) 100%);
+    }
+    #bgPolishOverlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    body.no-fx #icsCanvas,
+    body.no-fx #supernovaScreenWash { display: none; }
+    body.no-fx #bgPolishOverlay::after { opacity: 0.015; }
     .wrap {
+      position: relative;
+      z-index: 1;
       max-width: 980px;
       margin: 0 auto;
-      padding: 18px 14px 48px;
+      padding: 14px 14px 68px;
+      pointer-events: none;
+    }
+    .wrap > * { pointer-events: auto; }
+    #updateBanner, #recoveryBanner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--accent);
+      color: #06101a;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+    #recoveryBanner { background: var(--warn); color: #191002; }
+    #updateBanner button, #recoveryBanner button {
+      background: #06101a;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
     }
     header {
       display: flex;
@@ -40,180 +137,615 @@
       justify-content: space-between;
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px 18px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(12px);
     }
-    h1 { margin: 0; font-size: 1.25rem; }
-    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
-    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    h1 { margin: 0; font-size: 1.25rem; display: flex; align-items: center; gap: 8px; }
+    .sub { color: var(--muted); font-size: 0.83rem; margin-top: 2px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill {
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 6px 12px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--accent);
-      font-weight: 600;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
+    .tag-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .nav-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+    .nav-bar a {
+      text-decoration: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      backdrop-filter: blur(10px);
+      transition: all 0.15s ease;
+    }
+    .nav-bar a:hover { color: var(--text); border-color: var(--accent); }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
       gap: 14px;
       margin-bottom: 14px;
     }
+    .dual-donut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      backdrop-filter: blur(12px);
     }
     .card h2 {
       margin: 0 0 10px;
-      font-size: 1rem;
+      font-size: 0.96rem;
       color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .big-code {
-      font-size: 1.65rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      margin: 6px 0;
+    .big-code { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.02em; margin: 6px 0; cursor: pointer; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .progress-wrap {
+      margin-top: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
     }
-    .muted { color: var(--muted); font-size: 0.88rem; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.35s ease;
+    }
+    .progress-bar.cycle { background: linear-gradient(90deg, var(--warn), var(--accent)); }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+    .timer-header { display: flex; align-items: center; gap: 8px; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--muted); display: inline-block;
+    }
+    .pulse-dot.running {
+      background: var(--accent-2);
+      box-shadow: 0 0 10px var(--accent-2);
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .timer-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 10px 0 8px;
+    }
     .timer-display {
-      font-size: 2.2rem;
+      font-size: 2.35rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      margin: 8px 0 4px;
+      color: #ffffff;
+      line-height: 1.05;
     }
-    .xh-readout {
-      color: var(--accent-2);
+    .session-paren {
+      font-size: 1.15rem;
       font-weight: 700;
-      font-size: 0.95rem;
-      margin-bottom: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
     input, select, button {
-      font: inherit;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      padding: 9px 12px;
-      background: var(--panel-2);
-      color: var(--text);
+      font: inherit; border-radius: 10px; border: 1px solid var(--border);
+      padding: 8px 12px; background: var(--panel-2); color: var(--text);
     }
-    button {
-      cursor: pointer;
-      font-weight: 600;
-      transition: opacity 0.15s ease;
-    }
-    button:hover { opacity: 0.9; }
+    input[type="color"] { width: 44px; height: 38px; padding: 3px; cursor: pointer; }
+    button { cursor: pointer; font-weight: 700; transition: transform 0.1s ease, opacity 0.15s ease; }
+    button:active { transform: scale(0.97); }
+    button:hover { opacity: 0.92; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
     .btn-primary { background: var(--accent); color: #06101a; border: none; }
     .btn-success { background: var(--accent-2); color: #06180d; border: none; }
     .btn-warn { background: var(--warn); color: #1a1102; border: none; }
     .btn-danger { background: var(--danger); color: #fff; border: none; }
     .conv-out {
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 10px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      font-size: 0.92rem;
+      margin-top: 10px; padding: 11px 12px; border-radius: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); font-size: 0.88rem;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 10px;
-      font-size: 0.88rem;
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; margin-top: 10px;
     }
-    th, td {
-      text-align: left;
-      padding: 8px 6px;
-      border-bottom: 1px solid var(--border);
+    .stat-box {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px;
     }
+    .stat-label { font-size: 0.76rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .stat-val { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .color-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+    .donut-wrap {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+    }
+    #todayDonutCanvas, #balanceDonutCanvas, #xmDayDonutCanvas { width: 146px; height: 146px; flex: 0 0 auto; }
+    #xmDayDonutCanvas { cursor: pointer; }
+    .donut-legend { flex: 1; min-width: 155px; display: flex; flex-direction: column; gap: 6px; }
+    .legend-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; }
+    .legend-item.clickable { cursor: pointer; padding: 3px 6px; border-radius: 8px; }
+    .legend-item.clickable:hover { background: rgba(56, 189, 248, 0.12); }
+    .legend-left { display: flex; align-items: center; gap: 8px; }
+    .today-work-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .work-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.83rem;
+    }
+    .audit-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 0.8rem; color: var(--muted);
+    }
+    .xm-drawer { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .xm-drawer.open { display: block; }
+    .xm-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+    .xm-cell {
+      padding: 8px 4px; border-radius: 8px; background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border); text-align: center; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .xm-cell.hm-1 { background: rgba(56, 189, 248, 0.32); }
+    .xm-cell.hm-2 { background: rgba(34, 197, 94, 0.52); }
+    .xm-cell.hm-3 { background: rgba(34, 197, 94, 0.85); color: #05160b; }
+    .xm-cell.active { outline: 2px solid var(--accent); }
+    .xm-day-panel { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+    .xm-chart-box { position: relative; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+    .xm-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.84rem; }
+    #xmChartCanvas { width: 100%; height: 220px; display: block; cursor: crosshair; border-radius: 8px; }
+    .chart-tooltip {
+      position: fixed; z-index: 40; pointer-events: none; display: none; min-width: 165px; max-width: 250px;
+      padding: 8px 10px; border-radius: 10px; background: rgba(7, 11, 18, 0.96); border: 1px solid var(--accent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); font-size: 0.78rem; color: var(--text);
+    }
+    .chart-tooltip .tt-title { font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+    .chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px; }
+    .milestone-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); margin-top: 8px; font-size: 0.85rem;
+    }
+    .manual-box { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); }
+    .manual-box.open { display: block; }
+    .log-summary-list { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .log-summary-card {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.86rem;
+    }
+    .log-summary-card.active { border-color: var(--accent); }
+    .log-controls-bar {
+      display: none; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .log-controls-bar.open { display: flex; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; }
     .empty { color: var(--muted); text-align: center; padding: 14px 0; }
+    .paper-footer {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      backdrop-filter: blur(12px);
+    }
+    .paper-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .paper-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.79rem;
+    }
+    .secret-thanks {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.71rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      opacity: 0.68;
+      user-select: all;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
   </style>
 </head>
 <body>
+  <canvas id="icsCanvas" aria-hidden="true"></canvas>
+  <div id="supernovaScreenWash" aria-hidden="true"></div>
+  <div id="bgPolishOverlay" aria-hidden="true"></div>
+  <div class="chart-tooltip" id="xmTooltip"></div>
+
   <div class="wrap">
+    <div id="recoveryBanner">
+      <span id="recoveryText">Unsaved session snapshot found!</span>
+      <div style="display:flex; gap:6px;">
+        <button id="restoreSnapshotBtn" type="button">Restore</button>
+        <button id="dismissSnapshotBtn" type="button">Dismiss</button>
+      </div>
+    </div>
+
+    <div id="updateBanner">
+      <span>New version available! Update karanna reload karanna.</span>
+      <button id="reloadAppBtn" type="button">Reload Now</button>
+    </div>
+
     <header>
       <div>
-        <h1>Ape Calendar Eka (2x Scale)</h1>
-        <div class="sub">1 xD = Normal 2 days (48h) &bull; 1 xh = Normal 2h &bull; EA Target: Oct 15, 2027 (xD-144)</div>
+        <h1>Ape Calendar Eka <span class="pill" style="font-size:0.7rem;">ICS 3D v3.20 • 2x</span></h1>
+        <div class="sub">1 xD = 48h cycle reset &bull; Auto Supernova 15m &bull; Break &gt; 2h = ignored &bull; Click cracks to heal</div>
       </div>
       <div class="pill-row">
-        <div class="pill" id="liveNormalDate">Loading...</div>
+        <div class="pill" id="streakBadge">Streak: 0 xD</div>
+        <div class="pill" id="xwPaceBadge">xW Pace: 0%</div>
+        <div class="pill" id="backupBadge" title="IndexedDB + JSON backup status">Backup: --</div>
+        <div class="pill" id="liveXhClock">2x Cycle: --</div>
+        <div class="pill" id="nextSupernovaPill" title="Next auto Supernova">SN: 15:00</div>
         <div class="pill" id="eaCountdown">EA Cutoff: --</div>
+        <select id="themeSelect" aria-label="Theme" style="padding:5px 10px; font-size:0.78rem; border-radius:999px;">
+          <option value="navy">Navy</option>
+          <option value="oled">OLED</option>
+          <option value="amber">Amber</option>
+        </select>
+        <button class="btn-sm" id="fxToggleBtn" title="Cycle 3D Photon FX (ON / LITE / OFF)" type="button">FX: ON</button>
+        <button class="btn-sm" id="testCrackBtn" title="Trigger side-edge glass crack test" type="button">Crack</button>
       </div>
     </header>
 
+    <nav class="nav-bar">
+      <a href="#todayCard">Today (xD)</a>
+      <a href="#timerCard">Study Timer</a>
+      <a href="#statsCard">xD Donuts & xM</a>
+      <a href="#milestonesCard">Milestones</a>
+      <a href="#converterCard">Converter</a>
+      <a href="#logsCard">Session Log</a>
+    </nav>
+
     <div class="grid">
-      <section class="card">
+      <section class="card" id="todayCard">
         <h2>අද දවස (2x Sehara Date)</h2>
         <div class="big-code" id="todayCode">xD--</div>
         <div class="muted" id="todayMeta">--</div>
         <div class="conv-out" id="todayReverse">--</div>
+
+        <div class="row" style="margin-top:8px;">
+          <input type="text" id="dailyIntentInput" placeholder="Today xD Intent (e.g., Abstract Algebra Ch.2)" style="flex:1; min-width:160px; padding:6px 10px; font-size:0.82rem;" />
+          <button class="btn-sm btn-primary" id="saveIntentBtn" type="button">Save Intent</button>
+        </div>
+
+        <div class="progress-wrap" aria-label="48h xD cycle progress">
+          <div class="progress-bar cycle" id="cycleProgressBar"></div>
+        </div>
+        <div class="progress-label">
+          <span id="cycleProgressText">48h xD Cycle</span>
+          <span id="halfLabelText">--</span>
+        </div>
+
+        <div class="progress-wrap" aria-label="xW pace progress">
+          <div class="progress-bar" id="xwProgressBar"></div>
+        </div>
+        <div class="progress-label">
+          <span id="xwProgressText">xW Pace (7 xD)</span>
+          <span id="xwTargetText">0.0 / 0.0 xh</span>
+        </div>
+
+        <div class="progress-wrap" aria-label="EA progress">
+          <div class="progress-bar" id="eaProgressBar"></div>
+        </div>
+        <div class="progress-label">
+          <span id="eaProgressText">EA Progress</span>
+          <span id="eaTargetHint">Target: xD-144</span>
+        </div>
       </section>
 
-      <section class="card">
-        <h2>2x Study Timer</h2>
+      <section class="card" id="timerCard">
+        <h2>
+          <span class="timer-header"><span class="pulse-dot" id="pulseDot"></span> 2x Study Timer</span>
+          <label class="muted" style="font-size:0.76rem; display:flex; align-items:center; gap:4px; cursor:pointer;">
+            <input type="checkbox" id="wakeLockToggle" /> Keep Screen On
+          </label>
+        </h2>
         <div class="row" style="margin-top:0;">
-          <select id="subjectSelect" aria-label="Subject">
+          <select id="subjectSelect" aria-label="Subject" style="flex:1;">
             <option value="A/L Physics">A/L Physics</option>
             <option value="A/L Chemistry">A/L Chemistry</option>
             <option value="Combined Maths">Combined Maths</option>
             <option value="Research / OCW">Research / OCW</option>
             <option value="SAT / English">SAT / English</option>
           </select>
+          <input type="color" id="subjectColorInput" title="Subject color" aria-label="Subject color" />
+          <select id="focusTagSelect" aria-label="Focus tag">
+            <option value="Learning">Learning</option>
+            <option value="Problem Solving">Problem Solving</option>
+            <option value="Revision">Revision</option>
+            <option value="Mixed">Mixed</option>
+          </select>
         </div>
-        <div class="timer-display" id="timerDisplay">00:00:00</div>
-        <div class="xh-readout" id="xhReadout">0.00 xh (0.00 normal h)</div>
+        <div class="row" style="margin-top:6px;">
+          <select id="blockModeSelect" aria-label="Block mode" style="width:140px;">
+            <option value="free">Free Run</option>
+            <option value="50_10">50m / 10m</option>
+            <option value="90_15">90m / 15m</option>
+          </select>
+          <input type="text" id="sessionNoteInput" placeholder="Session note (e.g., Abstract Algebra Ch.2)" style="flex:1; min-width:160px;" />
+        </div>
+
+        <div class="timer-row">
+          <div class="timer-display" id="timerDisplay" title="Current xD (48h) cumulative study time (xh)">0.00 xh</div>
+          <div class="session-paren" id="sessionTimerParen" title="Current session elapsed time (xh)">(0.00 xh)</div>
+        </div>
+
+        <div class="muted" id="breakStatusText">Break rule: &le; 2h counts • &gt; 2h ignored</div>
         <div class="row">
-          <button class="btn-success" id="startBtn">Start</button>
-          <button class="btn-warn" id="pauseBtn">Pause</button>
-          <button class="btn-primary" id="saveBtn">Log Session</button>
-          <button class="btn-danger" id="resetBtn">Reset</button>
+          <button class="btn-success" id="startPauseBtn" type="button">Start</button>
+          <button class="btn-primary" id="saveBtn" type="button">Log Session</button>
+          <button class="btn-danger" id="resetBtn" type="button">Reset</button>
+        </div>
+        <div class="row">
+          <span class="muted" style="font-size:0.78rem;">Quick Add:</span>
+          <button class="btn-sm" data-quick-min="15" type="button">+15m</button>
+          <button class="btn-sm" data-quick-min="30" type="button">+30m</button>
+          <button class="btn-sm" data-quick-min="60" type="button">+1h</button>
+        </div>
+
+        <div class="progress-wrap" aria-label="xD target progress">
+          <div class="progress-bar" id="dailyTargetBar"></div>
+        </div>
+        <div class="progress-label">
+          <span id="todayTotalText">This xD: 0.00 xh</span>
+          <span style="display:flex; align-items:center; gap:4px;">
+            Target:
+            <input type="number" id="dailyTargetInput" min="0.5" max="24" step="0.5" value="6.5" style="width:62px; padding:2px 6px; font-size:0.76rem;" />
+            xh
+          </span>
         </div>
       </section>
     </div>
 
-    <section class="card" style="margin-bottom:14px;">
-      <h2>Date Converter (Normal &harr; 2x xD)</h2>
-      <div class="row">
-        <input type="date" id="normalDateInput" value="2027-10-15" />
-        <button class="btn-primary" id="toSeharaBtn">Normal &rarr; xD</button>
-        <input type="number" id="xdInput" min="1" max="200" value="144" placeholder="xD number" style="width:120px;" />
-        <button id="toNormalBtn">xD &rarr; Normal</button>
+    <section class="card" id="statsCard" style="margin-bottom:14px;">
+      <h2>
+        <span>මේ xD (48h) වැඩ, Study vs Break & xM View</span>
+        <div class="row" style="margin:0;">
+          <button class="btn-sm btn-primary" id="toggleXmDrawerBtn" type="button">Open xM (30 xD)</button>
+        </div>
+      </h2>
+      <div class="muted" id="todayWorkSummary">මේ xD හි log වුණ sessions: 0</div>
+
+      <div class="dual-donut-grid">
+        <div class="donut-wrap">
+          <canvas id="todayDonutCanvas" width="146" height="146" aria-label="Current xD subject share donut chart"></canvas>
+          <div class="donut-legend" id="donutLegend">
+            <div class="muted">මේ xD හි session එකක් log කළාම subject graph එක පෙනේ.</div>
+          </div>
+        </div>
+
+        <div class="donut-wrap">
+          <canvas id="balanceDonutCanvas" width="146" height="146" aria-label="Current xD study vs break donut chart"></canvas>
+          <div class="donut-legend" id="balanceLegend">
+            <div class="muted">Study vs Valid Break (&le; 2h).</div>
+          </div>
+        </div>
       </div>
-      <div class="conv-out" id="converterResult">ඔක්තෝබර් 15 → xM5 | xW21 | xD-144 [TEN]</div>
+
+      <div class="audit-strip" id="breakAuditStrip">Break Audit: Loading...</div>
+      <div class="today-work-list" id="todayWorkList"></div>
+
+      <div class="xm-drawer" id="xmDrawer">
+        <div class="row" style="margin-top:0; justify-content:space-between;">
+          <strong id="xmTitle">xM Cycle (30 xD = 60 2x-Days)</strong>
+          <div class="row" style="margin:0;">
+            <button class="btn-sm" id="prevXmBtn" type="button">&larr; Prev xM</button>
+            <button class="btn-sm" id="nextXmBtn" type="button">Next xM &rarr;</button>
+          </div>
+        </div>
+        <div class="xm-grid" id="xmGrid"></div>
+
+        <div class="xm-day-panel" id="xmDayPanel">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+            <strong id="xmDayHeading">xD--</strong>
+            <span class="pill" id="xmDayTotalPill">0.00 xh</span>
+          </div>
+          <div class="donut-wrap" style="margin-top:10px; padding:10px;">
+            <canvas id="xmDayDonutCanvas" width="146" height="146" aria-label="Selected xD subject share donut chart"></canvas>
+            <div class="donut-legend" id="xmDayDonutLegend"></div>
+          </div>
+          <div class="muted" id="xmDayMetaHint" style="margin-top:8px;">Donut segment එකක් click කරලා Session Log filter කරන්න.</div>
+        </div>
+
+        <div class="xm-chart-box">
+          <div class="xm-chart-head">
+            <strong id="xmChartTitle">xM Progression Graph (x-axis: xD • y-axis: xh)</strong>
+            <div class="row" style="margin:0;">
+              <span class="muted" id="xmChartMeta">--</span>
+              <button class="btn-sm" id="chartModeToggleBtn" type="button">Stacked Bars</button>
+            </div>
+          </div>
+          <canvas id="xmChartCanvas" width="880" height="220" aria-label="30 xD study hours graph"></canvas>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="subjectStats"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="milestonesCard" style="margin-bottom:14px;">
+      <h2>Milestones & Countdowns</h2>
+      <div class="row" style="margin-top:0;">
+        <input type="text" id="milestoneTitle" placeholder="Milestone name (e.g., Draft Lock)" style="flex:1; min-width:160px;" />
+        <input type="date" id="milestoneDate" />
+        <button class="btn-primary" id="addMilestoneBtn" type="button">Add</button>
+      </div>
+      <div id="milestonesList"></div>
+    </section>
+
+    <section class="card" id="converterCard" style="margin-bottom:14px;">
+      <h2>Date Converter (Reference &harr; 2x xD)</h2>
+      <div class="row">
+        <input type="date" id="normalDateInput" />
+        <button class="btn-primary" id="toSeharaBtn" type="button">Ref &rarr; xD</button>
+      </div>
+      <div class="row">
+        <select id="xdYearSelect" aria-label="Year">
+          <option value="2026">2026</option>
+          <option value="2027" selected>2027</option>
+          <option value="2028">2028</option>
+        </select>
+        <input type="number" id="xdInput" min="1" max="183" placeholder="xD number" style="width:110px;" />
+        <button id="toNormalBtn" type="button">xD &rarr; Ref</button>
+      </div>
+      <div class="conv-out" id="converterResult">Ref ↔ 2x xD converter ready.</div>
+    </section>
+
+    <section class="card" id="logsCard">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
         <h2 style="margin:0;">Study Session Log</h2>
         <div class="row" style="margin:0;">
-          <button id="exportBtn">Export JSON</button>
-          <button id="importBtn">Import JSON</button>
+          <button class="btn-sm btn-success" id="toggleManualBtn" type="button">+ Manual Log</button>
+          <select id="filterSubject" aria-label="Filter subject" style="padding:5px 10px; font-size:0.8rem;">
+            <option value="ALL">All Subjects</option>
+            <option value="A/L Physics">A/L Physics</option>
+            <option value="A/L Chemistry">A/L Chemistry</option>
+            <option value="Combined Maths">Combined Maths</option>
+            <option value="Research / OCW">Research / OCW</option>
+            <option value="SAT / English">SAT / English</option>
+          </select>
+          <select id="filterTag" aria-label="Filter focus tag" style="padding:5px 10px; font-size:0.8rem;">
+            <option value="ALL">All Tags</option>
+            <option value="Learning">Learning</option>
+            <option value="Problem Solving">Problem Solving</option>
+            <option value="Revision">Revision</option>
+            <option value="Mixed">Mixed</option>
+          </select>
+          <button class="btn-sm" id="toggleAllLogsBtn" type="button">Show All Rows</button>
+          <button class="btn-sm" id="copyMdBtn" type="button">Copy MD</button>
+          <button class="btn-sm" id="copyXwBtn" type="button">Copy xW Summary</button>
+          <button class="btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
+          <button class="btn-sm" id="exportBtn" type="button">Export JSON</button>
+          <button class="btn-sm" id="importBtn" type="button">Import JSON</button>
           <input type="file" id="importFile" accept="application/json" style="display:none;" />
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Date (xD)</th>
-            <th>Subject</th>
-            <th>Duration</th>
-            <th>xh</th>
-          </tr>
-        </thead>
-        <tbody id="logBody">
-          <tr><td colspan="4" class="empty">තාම sessions log කරලා නැහැ.</td></tr>
-        </tbody>
-      </table>
+
+      <div class="manual-box" id="manualLogBox">
+        <div class="row" style="margin-top:0;">
+          <input type="date" id="manualDateInput" />
+          <select id="manualSubjectInput">
+            <option value="A/L Physics">A/L Physics</option>
+            <option value="A/L Chemistry">A/L Chemistry</option>
+            <option value="Combined Maths">Combined Maths</option>
+            <option value="Research / OCW">Research / OCW</option>
+            <option value="SAT / English">SAT / English</option>
+          </select>
+          <select id="manualTagInput">
+            <option value="Learning">Learning</option>
+            <option value="Problem Solving">Problem Solving</option>
+            <option value="Revision">Revision</option>
+            <option value="Mixed">Mixed</option>
+          </select>
+          <input type="number" id="manualMinutesInput" min="1" max="1440" placeholder="Minutes (e.g., 90)" style="width:130px;" />
+          <input type="text" id="manualNoteInput" placeholder="Note..." style="flex:1; min-width:160px;" />
+          <button class="btn-sm btn-primary" id="saveManualLogBtn" type="button">Save Manual</button>
+        </div>
+      </div>
+
+      <div class="log-summary-list" id="logSummaryList"></div>
+
+      <div class="log-controls-bar" id="logControlsBar">
+        <input type="text" id="logSearchInput" placeholder="Search note, tag, xD, or date..." style="flex:1; min-width:190px; padding:6px 10px; font-size:0.82rem;" />
+        <button class="btn-sm" id="clearLogFiltersBtn" type="button">Clear</button>
+        <span class="muted" id="logMatchCount" style="margin-left:auto;">0 rows</span>
+      </div>
+
+      <div class="table-wrap" id="logTableWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date (xD)</th>
+              <th>Subject</th>
+              <th>Tag</th>
+              <th>Note</th>
+              <th>Duration</th>
+              <th>xh</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="logBody">
+            <tr><td colspan="7" class="empty">තාම sessions log කරලා නැහැ.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
+
+    <footer class="paper-footer" id="papersFooter">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <strong style="color:var(--accent); font-size:0.88rem;">Archive Status</strong>
+        <span class="tag-pill">Clean Slate</span>
+      </div>
+      <div class="paper-grid">
+        <div class="paper-item"><strong>Slot 01</strong><br><span class="muted">Ready</span></div>
+        <div class="paper-item"><strong>Slot 02</strong><br><span class="muted">Empty</span></div>
+        <div class="paper-item"><strong>Slot 03</strong><br><span class="muted">Empty</span></div>
+        <div class="paper-item"><strong>Slot 04</strong><br><span class="muted">Empty</span></div>
+      </div>
+      <div class="secret-thanks" data-sigil="NFA_Op operation+sahodarathwaya" title="Glyph Cipher">
+        ꜥ · ᛟ · 𐍈 · ⚶ · ❖ // 4E46415F4F702B7361686F64617261746877617961
+      </div>
+    </footer>
   </div>
 
   <script>
+    const SCHEMA_VERSION = "3.20";
     const MONTH_OFFSETS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
     const MONTH_NAMES = [
       "xM1 Nivôse", "xM2 Ventôse", "xM3 Floréal",
@@ -223,223 +755,1441 @@
       "SOL (සොල්)", "VEX (වර්තිසේ)", "FLX (ෆ්ලූහෝ)",
       "TEN (තෙන්සියෝන්)", "SYN (සින්තේසිස්)", "AUD (අවුදිතෝරියා)", "RPT (රුප්තූරා)"
     ];
+    const FOCUS_TAGS = ["Learning", "Problem Solving", "Revision", "Mixed"];
+    const DEFAULT_SUBJECT_COLORS = {
+      "A/L Physics": "#38bdf8",
+      "A/L Chemistry": "#22c55e",
+      "Combined Maths": "#f59e0b",
+      "Research / OCW": "#a855f7",
+      "SAT / English": "#ec4899"
+    };
+    const BALANCE_COLORS = { "Study": "#f97316", "Break": "#3b82f6" };
+    const BREAK_LIMIT_MS = 2 * 3600 * 1000;
 
-    function isLeapYear(y) {
-      return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+    const TIMER_KEY = "sehara_timer_v1";
+    const LOG_KEY = "sehara_logs_v1";
+    const BREAK_KEY = "sehara_breaks_v1";
+    const THEME_KEY = "sehara_theme_v1";
+    const FX_KEY = "sehara_ics_fx_mode_v1";
+    const TARGET_KEY = "sehara_daily_target_xh_v1";
+    const MILESTONE_KEY = "sehara_milestones_v1";
+    const SUBJECT_COLOR_KEY = "sehara_subject_colors_v1";
+    const INTENT_KEY = "sehara_xd_intents_v1";
+    const CRASH_KEY = "sehara_crash_guard_v1";
+    const BACKUP_META_KEY = "sehara_last_backup_v1";
+    const CLEAN_SLATE_KEY = "sehara_clean_slate_v320_done";
+
+    function runOneTimeCleanSlate() {
+      if (localStorage.getItem(CLEAN_SLATE_KEY) === "1") return;
+      [
+        TIMER_KEY, LOG_KEY, BREAK_KEY, THEME_KEY, FX_KEY, TARGET_KEY,
+        MILESTONE_KEY, SUBJECT_COLOR_KEY, INTENT_KEY, CRASH_KEY, BACKUP_META_KEY
+      ].forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(CLEAN_SLATE_KEY, "1");
+      if ("indexedDB" in window) {
+        try { indexedDB.deleteDatabase("ApeCalendarDB"); } catch {}
+      }
     }
+    runOneTimeCleanSlate();
 
+    function normalizeTag(tag) {
+      if (!tag || tag === "Deep Flow" || tag === "Low Energy") return "Learning";
+      return FOCUS_TAGS.includes(tag) ? tag : "Learning";
+    }
+    function isLeapYear(y) { return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0); }
+    function getLocalDateKey(dateObj = new Date()) { return dateObj.toLocaleDateString("en-CA"); }
+    function parseDateSafe(dateStr) {
+      if (!dateStr) return new Date();
+      const parts = String(dateStr).split("-").map(Number);
+      if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+        return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+      }
+      return new Date(dateStr + "T12:00:00");
+    }
     function getDayOfYear(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = dateObj.getMonth();
-      const d = dateObj.getDate();
+      const y = dateObj.getFullYear(), m = dateObj.getMonth(), d = dateObj.getDate();
       let doy = MONTH_OFFSETS[m] + d;
       if (m >= 2 && isLeapYear(y)) doy += 1;
       return doy;
     }
-
     function doyToDate(year, doy) {
+      const maxDoy = isLeapYear(year) ? 366 : 365;
+      if (doy < 1 || doy > maxDoy) return "Out of year";
       const start = new Date(year, 0, 1);
-      const res = new Date(start.getTime() + (doy - 1) * 86400000);
-      return res.toISOString().slice(0, 10);
+      return getLocalDateKey(new Date(start.getTime() + (doy - 1) * 86400000));
     }
-
     function convertDoyToSehara(doy) {
       const xD = Math.floor((doy + 1) / 2);
       const xW = Math.floor((xD - 1) / 7) + 1;
       const xM = Math.floor((xD - 1) / 30) + 1;
       const xN = (xD - 1) % 7;
-      const half = doy % 2 === 1 ? "1st Half" : "2nd Half";
+      const isFirstHalf = doy % 2 === 1;
+      const half = isFirstHalf ? "1st Half (0–24h)" : "2nd Half (24–48h)";
       const mLabel = MONTH_NAMES[Math.min(xM - 1, MONTH_NAMES.length - 1)] || `xM${xM}`;
-      return { xD, xW, xM, xN, half, mLabel, dayName: DAY_NAMES[xN] };
+      return { xD, xW, xM, xN, isFirstHalf, half, mLabel, dayName: DAY_NAMES[xN] };
     }
-
+    function getXdCycleKey(dateObj = new Date()) {
+      const d = dateObj instanceof Date ? dateObj : parseDateSafe(dateObj);
+      const s = convertDoyToSehara(getDayOfYear(d));
+      return `${d.getFullYear()}-xD${s.xD}`;
+    }
+    function getLogXd(item) {
+      if (item && typeof item.xD === "number" && item.xD > 0) return item.xD;
+      return convertDoyToSehara(getDayOfYear(parseDateSafe(item && item.date))).xD;
+    }
+    function getLogCycleKey(item) {
+      const d = parseDateSafe(item && item.date);
+      return `${d.getFullYear()}-xD${getLogXd(item)}`;
+    }
     function formatHMS(ms) {
-      const totalSec = Math.floor(ms / 1000);
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
       const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
       const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
       const s = String(totalSec % 60).padStart(2, "0");
       return `${h}:${m}:${s}`;
     }
+    function formatXh(ms) {
+      return `${(Math.max(0, ms) / 7200000).toFixed(2)} xh`;
+    }
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
 
-    // Persistent Timer State (timestamp-safe)
-    const TIMER_KEY = "sehara_timer_v1";
-    const LOG_KEY = "sehara_logs_v1";
+    function mirrorToIndexedDB(payload) {
+      if (!("indexedDB" in window)) return;
+      try {
+        const req = indexedDB.open("ApeCalendarDB", 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains("snapshots")) db.createObjectStore("snapshots");
+        };
+        req.onsuccess = () => {
+          const tx = req.result.transaction("snapshots", "readwrite");
+          tx.objectStore("snapshots").put({ ...payload, mirroredAt: Date.now() }, "latest");
+        };
+      } catch {}
+    }
+    function updateBackupBadge(extraLabel = "") {
+      const el = document.getElementById("backupBadge");
+      const meta = JSON.parse(localStorage.getItem(BACKUP_META_KEY) || "null");
+      if (extraLabel) { el.textContent = extraLabel; return; }
+      if (meta && meta.at) {
+        const dt = new Date(meta.at);
+        el.textContent = `Backup: ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+      } else {
+        el.textContent = "Backup: Clean";
+      }
+    }
+
+    function getSubjectColors() { return { ...DEFAULT_SUBJECT_COLORS, ...JSON.parse(localStorage.getItem(SUBJECT_COLOR_KEY) || "{}") }; }
+    function getSubjectColor(subj) { return BALANCE_COLORS[subj] || getSubjectColors()[subj] || "#38bdf8"; }
+
+    const subjectSelect = document.getElementById("subjectSelect");
+    const subjectColorInput = document.getElementById("subjectColorInput");
+    function syncSubjectColorPicker() { subjectColorInput.value = getSubjectColor(subjectSelect.value); }
+    subjectSelect.addEventListener("change", syncSubjectColorPicker);
+    subjectColorInput.addEventListener("input", () => {
+      const colors = getSubjectColors();
+      colors[subjectSelect.value] = subjectColorInput.value;
+      localStorage.setItem(SUBJECT_COLOR_KEY, JSON.stringify(colors));
+      renderLogs();
+    });
+    syncSubjectColorPicker();
+
+    let sharedAudioCtx = null;
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === "suspended") sharedAudioCtx.resume().catch(() => {});
+        const now = sharedAudioCtx.currentTime;
+        const osc = sharedAudioCtx.createOscillator();
+        const gain = sharedAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(990, now + 0.25);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+        osc.connect(gain); gain.connect(sharedAudioCtx.destination);
+        osc.start(now); osc.stop(now + 0.92);
+      } catch {}
+    }
+
+    const themeSelect = document.getElementById("themeSelect");
+    const themeColorMeta = document.getElementById("themeColorMeta");
+    const themeMetaMap = { navy: "#070b12", oled: "#000000", amber: "#0f0a04" };
+    function applyTheme(theme) {
+      document.body.setAttribute("data-theme", theme);
+      themeSelect.value = theme;
+      themeColorMeta.setAttribute("content", themeMetaMap[theme] || "#070b12");
+      localStorage.setItem(THEME_KEY, theme);
+    }
+    applyTheme(localStorage.getItem(THEME_KEY) || "navy");
+    themeSelect.addEventListener("change", (e) => applyTheme(e.target.value));
+
+    const targetInput = document.getElementById("dailyTargetInput");
+    let dailyTargetXh = parseFloat(localStorage.getItem(TARGET_KEY) || "6.5") || 6.5;
+    let targetHitToday = false;
+    let targetDensityRatio = 0;
+    targetInput.value = dailyTargetXh;
+    targetInput.addEventListener("change", () => {
+      const val = parseFloat(targetInput.value);
+      if (!val || val <= 0) return;
+      dailyTargetXh = val;
+      localStorage.setItem(TARGET_KEY, String(dailyTargetXh));
+      renderLogs();
+    });
+
+    let wakeLock = null;
+    const wakeLockToggle = document.getElementById("wakeLockToggle");
+    async function syncWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      if (wakeLockToggle.checked && timerState.running && !document.hidden) {
+        try { wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+      } else if (wakeLock) {
+        try { await wakeLock.release(); wakeLock = null; } catch {}
+      }
+    }
+    wakeLockToggle.addEventListener("change", syncWakeLock);
+
+    function getBreaks() {
+      const saved = JSON.parse(localStorage.getItem(BREAK_KEY) || "[]");
+      return Array.isArray(saved) ? saved : [];
+    }
+    function recordBreakGap(fromMs, toMs, reason = "resume") {
+      if (!fromMs || !toMs || toMs <= fromMs) return;
+      const gap = toMs - fromMs;
+      if (gap > BREAK_LIMIT_MS) return;
+      const dateObj = new Date(fromMs);
+      const dateStr = getLocalDateKey(dateObj);
+      const xd = convertDoyToSehara(getDayOfYear(dateObj)).xD;
+      const cycleKey = getXdCycleKey(dateObj);
+      const breaks = getBreaks();
+      breaks.push({ id: Date.now() + Math.random().toString(16).slice(2), date: dateStr, xD: xd, cycleKey, breakMs: gap, reason });
+      localStorage.setItem(BREAK_KEY, JSON.stringify(breaks));
+    }
 
     let timerState = JSON.parse(localStorage.getItem(TIMER_KEY) || "null") || {
-      running: false,
-      startedAt: null,
-      accumulatedMs: 0
+      running: false, startedAt: null, accumulatedMs: 0, lastChimeBlock: 0,
+      firstStartAt: null, lastActiveAt: null
     };
-
     function getElapsedMs() {
       if (!timerState.running || !timerState.startedAt) return timerState.accumulatedMs;
       return timerState.accumulatedMs + (Date.now() - timerState.startedAt);
     }
-
+    function getTodayLoggedMs() {
+      const curCycleKey = getXdCycleKey(new Date());
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      return logs.reduce((sum, item) => (getLogCycleKey(item) === curCycleKey ? sum + (item.ms || 0) : sum), 0);
+    }
     function saveTimerState() {
       localStorage.setItem(TIMER_KEY, JSON.stringify(timerState));
+      syncWakeLock();
+      const elapsed = getElapsedMs();
+      if (elapsed >= 5000) {
+        localStorage.setItem(CRASH_KEY, JSON.stringify({
+          ms: elapsed,
+          subject: subjectSelect.value,
+          tag: normalizeTag(document.getElementById("focusTagSelect").value),
+          note: document.getElementById("sessionNoteInput").value.trim(),
+          savedAt: Date.now()
+        }));
+      }
+    }
+    function clearCrashGuard() {
+      localStorage.removeItem(CRASH_KEY);
+      document.getElementById("recoveryBanner").style.display = "none";
+    }
+    (function initCrashRecovery() {
+      const snap = JSON.parse(localStorage.getItem(CRASH_KEY) || "null");
+      if (!snap || !snap.ms || snap.ms < 5000 || timerState.running) return;
+      const banner = document.getElementById("recoveryBanner");
+      const tag = normalizeTag(snap.tag);
+      document.getElementById("recoveryText").textContent = `Recover unsaved timer: ${snap.subject} (${formatXh(snap.ms)} • ${tag})`;
+      banner.style.display = "flex";
+      document.getElementById("restoreSnapshotBtn").addEventListener("click", () => {
+        timerState = { running: false, startedAt: null, accumulatedMs: snap.ms, lastChimeBlock: 0, firstStartAt: timerState.firstStartAt || Date.now(), lastActiveAt: Date.now() };
+        subjectSelect.value = snap.subject || subjectSelect.value;
+        document.getElementById("focusTagSelect").value = tag;
+        if (snap.note) document.getElementById("sessionNoteInput").value = snap.note;
+        syncSubjectColorPicker(); saveTimerState(); updateTimerUI(); banner.style.display = "none";
+      });
+      document.getElementById("dismissSnapshotBtn").addEventListener("click", clearCrashGuard);
+    })();
+
+    function getIntents() { return JSON.parse(localStorage.getItem(INTENT_KEY) || "{}"); }
+    function syncDailyIntentInput() {
+      const xd = convertDoyToSehara(getDayOfYear(new Date())).xD;
+      document.getElementById("dailyIntentInput").value = getIntents()[xd] || "";
+    }
+    document.getElementById("saveIntentBtn").addEventListener("click", () => {
+      const xd = convertDoyToSehara(getDayOfYear(new Date())).xD;
+      const intents = getIntents();
+      const val = document.getElementById("dailyIntentInput").value.trim();
+      if (val) intents[xd] = val; else delete intents[xd];
+      localStorage.setItem(INTENT_KEY, JSON.stringify(intents));
+      updateTodayAndEA();
+    });
+
+    const canvas = document.getElementById("icsCanvas");
+    const ctx = canvas.getContext("2d");
+    const screenWashEl = document.getElementById("supernovaScreenWash");
+    const fxToggleBtn = document.getElementById("fxToggleBtn");
+    const testCrackBtn = document.getElementById("testCrackBtn");
+    const nextSupernovaPill = document.getElementById("nextSupernovaPill");
+    const FX_MODES = ["on", "lite", "off"];
+    let fxMode = FX_MODES.includes(localStorage.getItem(FX_KEY)) ? localStorage.getItem(FX_KEY) : "on";
+    let beamElectrons = [], warpPhotons = [], shockwaves = [], rafId = null;
+    let strayPhotons = [], pairLoops = [], vortexBeams = [], rogueImpacts = [], glassCracks = [];
+
+    const SUPERNOVA_AUTO_INTERVAL_MS = 15 * 60 * 1000;
+    let supernovaEvents = [], nebulaClouds = [], emberParticles = [], glassShards = [], screenShatterLines = [];
+    let nextSupernovaAt = performance.now() + SUPERNOVA_AUTO_INTERVAL_MS;
+
+    let pointerOffset = { x: 0, y: 0 }, targetPointer = { x: 0, y: 0 }, scrollOffset = 0, bgTime = 0;
+    let screenShake = { x: 0, y: 0, mag: 0 };
+    let nextAnomalyAt = performance.now() + 2000;
+    let nextCrackAt = performance.now() + 5500;
+    let nextSideToggle = 0;
+
+    function triggerShockwave(color = null, strength = 1, x = null, y = null) {
+      if (fxMode === "off") return;
+      const w = window.innerWidth, h = window.innerHeight;
+      shockwaves.push({
+        x: x ?? (w * 0.54 + pointerOffset.x * 0.35),
+        y: y ?? (h * 0.45 + pointerOffset.y * 0.35),
+        radius: 10,
+        maxRadius: Math.max(w, h) * 0.56 * strength,
+        alpha: 0.82,
+        color: color || getSubjectColor(subjectSelect.value)
+      });
     }
 
-    function updateTodayAndEA() {
-      const now = new Date();
-      document.getElementById("liveNormalDate").textContent =
-        now.toLocaleDateString("en-CA");
+    function spawnScreenWideShatter(cx, cy, isLite) {
+      const w = window.innerWidth, h = window.innerHeight;
+      const rays = isLite ? 12 : 24;
+      for (let i = 0; i < rays; i++) {
+        const ang = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.18;
+        const pts = [{ x: cx, y: cy }];
+        let x = cx, y = cy, a = ang;
+        const maxDist = Math.hypot(w, h) * (0.55 + Math.random() * 0.55);
+        let dist = 0;
+        while (dist < maxDist) {
+          const step = 48 + Math.random() * 88;
+          a += (Math.random() - 0.5) * 0.24;
+          x += Math.cos(a) * step;
+          y += Math.sin(a) * step;
+          pts.push({ x, y });
+          dist += step;
+        }
+        screenShatterLines.push({
+          pts,
+          w: 0.9 + Math.random() * 1.8,
+          age: 0,
+          holdMs: 3600 + Math.random() * 2200,
+          fadeMs: 4200 + Math.random() * 2200,
+          healing: false,
+          healProgress: 0
+        });
+      }
 
-      const doy = getDayOfYear(now);
-      const s = convertDoyToSehara(doy);
+      const corners = [
+        { x: 18, y: 18, side: "left", compact: false },
+        { x: w - 18, y: 18, side: "right", compact: false },
+        { x: 18, y: h - 18, side: "left", compact: false },
+        { x: w - 18, y: h - 18, side: "right", compact: false }
+      ];
+      corners.forEach((c) => glassCracks.push(buildGlassFracture(c, "#fef08a")));
+    }
+
+    function spawnFallingGlassShards(isLite) {
+      const w = window.innerWidth, h = window.innerHeight;
+      const count = isLite ? 18 : 44;
+      for (let i = 0; i < count; i++) {
+        const fromEdge = i % 3;
+        const x = fromEdge === 0
+          ? Math.random() * 90
+          : (fromEdge === 1 ? w - Math.random() * 90 : Math.random() * w);
+        const y = fromEdge === 2 ? -20 - Math.random() * 90 : Math.random() * (h * 0.45);
+        const size = 7 + Math.random() * 16;
+        glassShards.push({
+          x, y,
+          vx: (x < w * 0.5 ? 0.6 : -0.6) * (0.4 + Math.random() * 1.6) + (Math.random() - 0.5) * 1.4,
+          vy: 2.2 + Math.random() * 5.2,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.16,
+          size,
+          alpha: 0.92,
+          decay: (isLite ? 0.00045 : 0.00028) + Math.random() * 0.0002
+        });
+      }
+    }
+
+    function triggerSupernova(customX = null, customY = null) {
+      if (fxMode === "off") return;
+      const w = window.innerWidth, h = window.innerHeight;
+      const cx = customX ?? (w * (0.5 + (Math.random() - 0.5) * 0.12) + pointerOffset.x * 0.35);
+      const cy = customY ?? (h * (0.45 + (Math.random() - 0.5) * 0.12) + pointerOffset.y * 0.35);
+      const isLite = fxMode === "lite";
+
+      supernovaEvents.push({
+        x: cx, y: cy,
+        age: 0,
+        flashMs: 420,
+        fireMs: 2200,
+        afterglowMs: 12000,
+        maxRadius: Math.hypot(w, h) * 0.95
+      });
+
+      shockwaves.push(
+        { x: cx, y: cy, radius: 10, maxRadius: Math.hypot(w, h) * 1.05, alpha: 1.0, color: "#ffffff" },
+        { x: cx, y: cy, radius: 8, maxRadius: Math.hypot(w, h) * 0.85, alpha: 0.95, color: "#facc15" },
+        { x: cx, y: cy, radius: 6, maxRadius: Math.hypot(w, h) * 0.68, alpha: 0.9, color: "#ef4444" }
+      );
+
+      spawnScreenWideShatter(cx, cy, isLite);
+      spawnFallingGlassShards(isLite);
+
+      const cloudCount = isLite ? 16 : 36;
+      for (let i = 0; i < cloudCount; i++) {
+        const ang = (Math.PI * 2 * i) / cloudCount + (Math.random() - 0.5) * 0.35;
+        const speed = 0.6 + Math.random() * 2.6;
+        nebulaClouds.push({
+          x: cx + Math.cos(ang) * (10 + Math.random() * 26),
+          y: cy + Math.sin(ang) * (10 + Math.random() * 26),
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          spin: (Math.random() - 0.5) * 0.012,
+          radius: 46 + Math.random() * 110,
+          grow: 0.45 + Math.random() * 0.85,
+          life: 1.0,
+          decay: (isLite ? 0.0018 : 0.0011) + Math.random() * 0.0009,
+          hue: Math.random() < 0.65 ? "ember" : "smoke"
+        });
+      }
+
+      const emberCount = isLite ? 45 : 130;
+      for (let i = 0; i < emberCount; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 6 + Math.random() * 34;
+        const speed = 2.6 + Math.random() * 8.2;
+        emberParticles.push({
+          x: cx + Math.cos(ang) * dist,
+          y: cy + Math.sin(ang) * dist,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          orbit: (Math.random() < 0.5 ? -1 : 1) * (0.014 + Math.random() * 0.024),
+          drag: 0.968 + Math.random() * 0.02,
+          size: 1.6 + Math.random() * 3.8,
+          life: 1.0,
+          decay: (isLite ? 0.006 : 0.0033) + Math.random() * 0.0038,
+          warm: Math.random()
+        });
+      }
+
+      screenShake.mag = isLite ? 7.5 : 18.5;
+    }
+
+    function getSideImpactTarget() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const wrapEl = document.querySelector(".wrap");
+      const rect = wrapEl ? wrapEl.getBoundingClientRect() : { left: w * 0.1, right: w * 0.9 };
+      const leftFree = Math.max(0, rect.left), rightFree = Math.max(0, w - rect.right);
+      const useLeft = nextSideToggle % 2 === 0;
+      nextSideToggle += 1;
+      if (leftFree >= 36 && rightFree >= 36) {
+        const x = useLeft
+          ? Math.max(18, Math.min(leftFree - 18, leftFree * (0.35 + Math.random() * 0.45)))
+          : Math.min(w - 18, Math.max(rect.right + 18, rect.right + rightFree * (0.2 + Math.random() * 0.65)));
+        return { x, y: h * (0.14 + Math.random() * 0.72), side: useLeft ? "left" : "right", compact: false };
+      }
+      if (leftFree >= 22) return { x: Math.max(14, leftFree * 0.55), y: h * (0.18 + Math.random() * 0.64), side: "left", compact: true };
+      if (rightFree >= 22) return { x: Math.min(w - 14, rect.right + rightFree * 0.45), y: h * (0.18 + Math.random() * 0.64), side: "right", compact: true };
+      return { x: w * (0.12 + Math.random() * 0.76), y: useLeft ? 22 : h - 22, side: useLeft ? "top" : "bottom", compact: true };
+    }
+
+    function buildGlassFracture(target, color) {
+      const { x, y, side, compact } = target;
+      const branches = [];
+      const count = compact ? 5 : 8;
+      for (let i = 0; i < count; i++) {
+        let baseAngle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        if (side === "left" && Math.cos(baseAngle) > 0.35) baseAngle = Math.PI + (Math.random() - 0.5) * 1.1;
+        if (side === "right" && Math.cos(baseAngle) < -0.35) baseAngle = (Math.random() - 0.5) * 1.1;
+        const len = (compact ? 26 : 46) + Math.random() * (compact ? 38 : 92);
+        const segs = [];
+        let cx = x, cy = y, ang = baseAngle;
+        for (let s = 0; s < 3; s++) {
+          ang += (Math.random() - 0.5) * 0.38;
+          const stepLen = (len / 3) * (0.78 + Math.random() * 0.45);
+          const nx = cx + Math.cos(ang) * stepLen, ny = cy + Math.sin(ang) * stepLen;
+          segs.push({ x1: cx, y1: cy, x2: nx, y2: ny, w: Math.max(1.0, 2.5 - s * 0.5) });
+          if (s === 1 && Math.random() < 0.65) {
+            const subAng = ang + (Math.random() < 0.5 ? -0.6 : 0.6);
+            const subLen = (compact ? 12 : 20) + Math.random() * 24;
+            segs.push({ x1: nx, y1: ny, x2: nx + Math.cos(subAng) * subLen, y2: ny + Math.sin(subAng) * subLen, w: 1.1 });
+          }
+          cx = nx; cy = ny;
+        }
+        branches.push(segs);
+      }
+      return {
+        x, y, color, branches, rings: compact ? [6, 14] : [10, 26],
+        age: 0, holdMs: 4600 + Math.random() * 2200, fadeMs: 3200 + Math.random() * 1400,
+        flash: 1.0, healing: false, healProgress: 0
+      };
+    }
+
+    canvas.addEventListener("click", (e) => {
+      if (fxMode === "off") return;
+      let healedAny = false;
+      glassCracks.forEach((gc) => {
+        if (Math.hypot(e.clientX - gc.x, e.clientY - gc.y) <= 115) {
+          gc.healing = true;
+          gc.healProgress = Math.max(gc.healProgress, 0.15);
+          shockwaves.push({ x: gc.x, y: gc.y, radius: 6, maxRadius: 64, alpha: 0.92, color: "#22c55e" });
+          healedAny = true;
+        }
+      });
+      if (!healedAny && screenShatterLines.length) {
+        screenShatterLines.forEach((ln) => { ln.healing = true; ln.healProgress = Math.max(ln.healProgress, 0.15); });
+        healedAny = true;
+      }
+      if (healedAny) playChime();
+    });
+
+    function spawnStrayPhoton(gateX, gateY, color) {
+      const w = window.innerWidth, h = window.innerHeight, target = getSideImpactTarget();
+      const dx = target.x - gateX, dy = target.y - gateY, dist = Math.hypot(dx, dy) || 1, speed = 3.4 + Math.random() * 2.4;
+      strayPhotons.push({ x: gateX, y: gateY, vx: (dx / dist) * speed, vy: (dy / dist) * speed, curve: (Math.random() - 0.5) * 0.03, trail: [], life: 1.0, decay: 0.012 + Math.random() * 0.007, color, maxX: w, maxY: h });
+    }
+    function spawnPairProductionLoop(color) {
+      const t = getSideImpactTarget();
+      pairLoops.push({ cx: t.x, cy: t.y, radius: t.compact ? 12 : 18 + Math.random() * 16, phase: Math.random() * Math.PI * 2, omega: (Math.random() < 0.5 ? 1 : -1) * 0.1, age: 0, maxAge: 145, color });
+    }
+    function spawnVortexBeam(gateX, gateY, color) {
+      const t = getSideImpactTarget(), angle = Math.atan2(t.y - gateY, t.x - gateX), len = Math.hypot(t.x - gateX, t.y - gateY) * 1.15;
+      vortexBeams.push({ x1: gateX, y1: gateY, x2: gateX + Math.cos(angle) * len, y2: gateY + Math.sin(angle) * len, twist: Math.random() * Math.PI * 2, age: 0, maxAge: 90, color });
+    }
+    function spawnSpaceChargeImpact(gateX, gateY, color) {
+      rogueImpacts.push({ startX: gateX, startY: gateY, target: getSideImpactTarget(), t: 0, speed: 0.065 + Math.random() * 0.025, arc: (Math.random() - 0.5) * 120, color, trail: [] });
+    }
+
+    function updateSupernovaCountdown(now) {
+      const remMs = Math.max(0, nextSupernovaAt - now);
+      const totalSec = Math.ceil(remMs / 1000);
+      const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const ss = String(totalSec % 60).padStart(2, "0");
+      nextSupernovaPill.textContent = `SN: ${mm}:${ss}`;
+    }
+
+    function updatePhysicsAnomalies(now, gateX, gateY, subjectTint) {
+      if (fxMode === "off") return;
+      const isLite = fxMode === "lite";
+      if (now >= nextAnomalyAt) {
+        const r = Math.random();
+        if (r < 0.45 && strayPhotons.length < (isLite ? 2 : 6)) spawnStrayPhoton(gateX, gateY, Math.random() < 0.5 ? "#fde047" : subjectTint);
+        else if (r < 0.78 && pairLoops.length < (isLite ? 1 : 3)) spawnPairProductionLoop(Math.random() < 0.5 ? "#38bdf8" : "#f472b6");
+        else if (!isLite && vortexBeams.length < 2) spawnVortexBeam(gateX, gateY, subjectTint);
+        nextAnomalyAt = now + (isLite ? 5200 : 2500) + Math.random() * 2800;
+      }
+      if (now >= nextCrackAt && glassCracks.length < (isLite ? 3 : 6)) {
+        spawnSpaceChargeImpact(gateX, gateY, "#e0f2fe");
+        nextCrackAt = now + (isLite ? 10000 : 5200) + Math.random() * 5500;
+      }
+      if (now >= nextSupernovaAt) {
+        triggerSupernova(gateX, gateY);
+        nextSupernovaAt = now + SUPERNOVA_AUTO_INTERVAL_MS;
+      }
+      updateSupernovaCountdown(now);
+    }
+
+    function applyFxState() {
+      document.body.classList.toggle("no-fx", fxMode === "off");
+      fxToggleBtn.textContent = fxMode === "on" ? "FX: ON" : fxMode === "lite" ? "FX: LITE" : "FX: OFF";
+      localStorage.setItem(FX_KEY, fxMode);
+      resizeCanvas(); initIcs3D();
+      if (fxMode !== "off" && !rafId && !document.hidden) rafId = requestAnimationFrame(renderIcs3D);
+      else if ((fxMode === "off" || document.hidden) && rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    }
+    function resizeCanvas() {
+      const maxDpr = fxMode === "lite" ? 1 : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function initIcs3D() {
+      const isMobile = window.innerWidth < 680;
+      const eCount = fxMode === "lite" ? 9 : (isMobile ? 16 : 28);
+      beamElectrons = Array.from({ length: eCount }, (_, i) => ({ t: i / eCount, spread: (Math.random() - 0.5) * 28, speed: 0.008 + Math.random() * 0.006 }));
+      warpPhotons = []; strayPhotons = []; pairLoops = []; vortexBeams = []; rogueImpacts = []; glassCracks = [];
+      supernovaEvents = []; nebulaClouds = []; emberParticles = []; glassShards = []; screenShatterLines = [];
+      screenWashEl.style.opacity = "0";
+    }
+    function spawn3DPhotonBurst(gateX, gateY, boost = 1) {
+      const isMobile = window.innerWidth < 680;
+      const maxP = fxMode === "lite" ? 36 : (isMobile ? 90 : 175);
+      if (warpPhotons.length > maxP) return;
+      const count = fxMode === "lite" ? 2 : (timerState.running ? 5 : 3);
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2, radialSpeed = (1.6 + Math.random() * 3.8) * boost;
+        warpPhotons.push({ dx: Math.cos(angle) * radialSpeed, dy: Math.sin(angle) * radialSpeed, z: 1.0, vz: (0.015 + Math.random() * 0.017) * boost, seed: Math.random() });
+      }
+    }
+    function drawParallaxGrid(w, h, gateX, gateY, accent) {
+      const px = pointerOffset.x * 0.45, py = pointerOffset.y * 0.45 - (scrollOffset * 0.08) % 56, step = 56;
+      ctx.save(); ctx.strokeStyle = "rgba(56, 189, 248, 0.055)"; ctx.lineWidth = 1;
+      for (let x = (px % step) - step; x < w + step; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = (py % step) - step; y < h + step; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const ringCount = fxMode === "lite" ? 2 : 4;
+      for (let i = 1; i <= ringCount; i++) {
+        const pulse = ((bgTime * 22 + i * 70) % 280) + 45;
+        ctx.strokeStyle = accent; ctx.globalAlpha = Math.max(0, (1 - (pulse - 45) / 280) * (0.12 + targetDensityRatio * 0.12));
+        ctx.beginPath(); ctx.arc(gateX, gateY, pulse, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSupernovaFx(dtMs, w, h) {
+      let washAlpha = 0, washGradient = "none";
+
+      for (let i = nebulaClouds.length - 1; i >= 0; i--) {
+        const c = nebulaClouds[i];
+        const nvx = c.vx * Math.cos(c.spin) - c.vy * Math.sin(c.spin);
+        c.vy = c.vx * Math.sin(c.spin) + c.vy * Math.cos(c.spin);
+        c.vx = nvx;
+        c.x += c.vx * (dtMs * 0.045);
+        c.y += c.vy * (dtMs * 0.045);
+        c.radius += c.grow * (dtMs * 0.035);
+        c.life -= c.decay * dtMs;
+        if (c.life <= 0) { nebulaClouds.splice(i, 1); continue; }
+        const a = Math.sin(Math.min(1, c.life) * Math.PI * 0.65) * 0.30;
+        const g = ctx.createRadialGradient(c.x, c.y, c.radius * 0.12, c.x, c.y, c.radius);
+        if (c.hue === "ember") {
+          g.addColorStop(0, `rgba(254, 215, 170, ${a})`);
+          g.addColorStop(0.45, `rgba(239, 68, 68, ${a * 0.72})`);
+          g.addColorStop(1, "rgba(15, 23, 42, 0)");
+        } else {
+          g.addColorStop(0, `rgba(148, 163, 184, ${a * 0.72})`);
+          g.addColorStop(0.6, `rgba(51, 65, 85, ${a * 0.42})`);
+          g.addColorStop(1, "rgba(2, 6, 23, 0)");
+        }
+        ctx.save(); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+
+      for (let i = supernovaEvents.length - 1; i >= 0; i--) {
+        const sn = supernovaEvents[i];
+        sn.age += dtMs;
+        const total = sn.flashMs + sn.fireMs + sn.afterglowMs;
+        if (sn.age >= total) { supernovaEvents.splice(i, 1); continue; }
+
+        if (sn.age < sn.flashMs) {
+          const p = 1 - sn.age / sn.flashMs;
+          washAlpha = Math.max(washAlpha, 0.72 * p);
+          washGradient = "radial-gradient(circle at 50% 45%, rgba(255,255,255,0.98) 0%, rgba(254,240,138,0.88) 45%, rgba(239,68,68,0.75) 100%)";
+          const fg = ctx.createRadialGradient(sn.x, sn.y, 4, sn.x, sn.y, sn.maxRadius);
+          fg.addColorStop(0, `rgba(255, 255, 255, ${0.98 * p})`);
+          fg.addColorStop(0.5, `rgba(254, 240, 138, ${0.78 * p})`);
+          fg.addColorStop(1, `rgba(239, 68, 68, ${0.42 * p})`);
+          ctx.save(); ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h); ctx.restore();
+        } else if (sn.age < sn.flashMs + sn.fireMs) {
+          const t = (sn.age - sn.flashMs) / sn.fireMs;
+          const inv = 1 - t;
+          washAlpha = Math.max(washAlpha, 0.44 * inv);
+          washGradient = "radial-gradient(circle at 50% 45%, rgba(253,224,71,0.82) 0%, rgba(234,88,12,0.68) 52%, rgba(185,28,28,0.52) 100%)";
+          const bg = ctx.createRadialGradient(sn.x, sn.y, 12, sn.x, sn.y, sn.maxRadius * (0.45 + t * 0.55));
+          bg.addColorStop(0, `rgba(254, 240, 138, ${0.65 * inv})`);
+          bg.addColorStop(0.45, `rgba(239, 68, 68, ${0.44 * inv})`);
+          bg.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.save(); ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h); ctx.restore();
+        } else {
+          const t = (sn.age - sn.flashMs - sn.fireMs) / sn.afterglowMs;
+          const inv = Math.pow(1 - t, 1.5);
+          washAlpha = Math.max(washAlpha, 0.14 * inv);
+          washGradient = "radial-gradient(circle at 50% 45%, rgba(249,115,22,0.45) 0%, rgba(127,29,29,0.22) 70%, transparent 100%)";
+          const ag = ctx.createRadialGradient(sn.x, sn.y, 16, sn.x, sn.y, sn.maxRadius * 0.8);
+          ag.addColorStop(0, `rgba(239, 68, 68, ${0.18 * inv})`);
+          ag.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.save(); ctx.fillStyle = ag; ctx.fillRect(0, 0, w, h); ctx.restore();
+        }
+      }
+
+      screenWashEl.style.background = washGradient;
+      screenWashEl.style.opacity = washAlpha > 0.01 ? washAlpha.toFixed(3) : "0";
+
+      for (let i = screenShatterLines.length - 1; i >= 0; i--) {
+        const ln = screenShatterLines[i];
+        if (ln.healing) {
+          ln.healProgress += dtMs * 0.0032;
+          if (ln.healProgress >= 1) { screenShatterLines.splice(i, 1); continue; }
+        } else {
+          ln.age += dtMs;
+          if (ln.age >= ln.holdMs + ln.fadeMs) { screenShatterLines.splice(i, 1); continue; }
+        }
+        const a = ln.healing
+          ? Math.max(0, 0.78 * (1 - ln.healProgress))
+          : (ln.age <= ln.holdMs ? 0.72 : Math.max(0, 0.72 * (1 - (ln.age - ln.holdMs) / ln.fadeMs)));
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = ln.healing ? "rgba(34,197,94,0.85)" : "rgba(254,249,195,0.92)";
+        ctx.lineWidth = ln.w;
+        ctx.beginPath();
+        ln.pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = glassShards.length - 1; i >= 0; i--) {
+        const sh = glassShards[i];
+        sh.vy += 0.08 * (dtMs * 0.06);
+        sh.x += sh.vx * (dtMs * 0.06);
+        sh.y += sh.vy * (dtMs * 0.06);
+        sh.rot += sh.vrot * (dtMs * 0.06);
+        sh.alpha -= sh.decay * dtMs;
+        if (sh.alpha <= 0 || sh.y > h + 60) { glassShards.splice(i, 1); continue; }
+        ctx.save();
+        ctx.translate(sh.x, sh.y);
+        ctx.rotate(sh.rot);
+        ctx.globalAlpha = Math.max(0, sh.alpha);
+        ctx.fillStyle = "rgba(224, 242, 254, 0.72)";
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -sh.size);
+        ctx.lineTo(sh.size * 0.58, sh.size * 0.45);
+        ctx.lineTo(-sh.size * 0.45, sh.size * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = emberParticles.length - 1; i >= 0; i--) {
+        const em = emberParticles[i];
+        const nvx = em.vx * Math.cos(em.orbit) - em.vy * Math.sin(em.orbit);
+        em.vy = em.vx * Math.sin(em.orbit) + em.vy * Math.cos(em.orbit);
+        em.vx = nvx * em.drag;
+        em.vy = em.vy * em.drag;
+        em.x += em.vx * (dtMs * 0.055);
+        em.y += em.vy * (dtMs * 0.055);
+        em.life -= em.decay * (dtMs * 0.06);
+        if (em.life <= 0) { emberParticles.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, em.life * 0.95);
+        ctx.fillStyle = em.life > 0.72 ? "#ffffff" : (em.warm > 0.45 ? "#ef4444" : "#facc15");
+        ctx.beginPath();
+        ctx.arc(em.x, em.y, em.size * (0.4 + em.life * 0.6), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPhysicsAnomalies(dtMs, gateX, gateY, subjectTint, w, h) {
+      drawSupernovaFx(dtMs, w, h);
+      for (let i = vortexBeams.length - 1; i >= 0; i--) {
+        const v = vortexBeams[i]; v.age += 1; v.twist += 0.24;
+        const p = v.age / v.maxAge; if (p >= 1) { vortexBeams.splice(i, 1); continue; }
+        const dx = v.x2 - v.x1, dy = v.y2 - v.y1, len = Math.hypot(dx, dy) || 1;
+        ctx.save(); ctx.globalAlpha = Math.sin(p * Math.PI) * 0.58; ctx.strokeStyle = v.color; ctx.lineWidth = 1.6;
+        for (let strand = 0; strand < 2; strand++) {
+          ctx.beginPath();
+          for (let s = 0; s <= 24; s++) {
+            const t = s / 24, wave = Math.sin(t * 14 - v.twist + strand * Math.PI) * Math.sin(t * Math.PI) * 16;
+            const px = v.x1 + dx * t + (-dy / len) * wave, py = v.y1 + dy * t + (dx / len) * wave;
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      for (let i = strayPhotons.length - 1; i >= 0; i--) {
+        const sp = strayPhotons[i];
+        const nvx = sp.vx * Math.cos(sp.curve) - sp.vy * Math.sin(sp.curve);
+        sp.vy = sp.vx * Math.sin(sp.curve) + sp.vy * Math.cos(sp.curve); sp.vx = nvx;
+        sp.x += sp.vx; sp.y += sp.vy; sp.life -= sp.decay;
+        sp.trail.push({ x: sp.x, y: sp.y }); if (sp.trail.length > 14) sp.trail.shift();
+        if (sp.life <= 0) { strayPhotons.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = Math.max(0, sp.life * 0.9); ctx.strokeStyle = sp.color; ctx.lineWidth = 2.2;
+        ctx.beginPath(); sp.trail.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y))); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(sp.x, sp.y, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      for (let i = pairLoops.length - 1; i >= 0; i--) {
+        const lp = pairLoops[i]; lp.age += 1; lp.phase += lp.omega;
+        const p = lp.age / lp.maxAge;
+        if (p >= 1) { shockwaves.push({ x: lp.cx, y: lp.cy, radius: 4, maxRadius: 38, alpha: 0.65, color: "#f472b6" }); pairLoops.splice(i, 1); continue; }
+        const r = lp.radius * (0.65 + 0.35 * Math.sin(p * Math.PI * 2));
+        ctx.save(); ctx.globalAlpha = Math.sin(p * Math.PI) * 0.8; ctx.setLineDash([4, 4]); ctx.strokeStyle = lp.color; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(lp.cx, lp.cy, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(lp.cx + Math.cos(lp.phase) * r, lp.cy + Math.sin(lp.phase) * r, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f472b6"; ctx.beginPath(); ctx.arc(lp.cx + Math.cos(lp.phase + Math.PI) * r, lp.cy + Math.sin(lp.phase + Math.PI) * r, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      for (let i = rogueImpacts.length - 1; i >= 0; i--) {
+        const rg = rogueImpacts[i]; rg.t += rg.speed; const t = Math.min(1, rg.t), inv = 1 - t;
+        const midX = (rg.startX + rg.target.x) * 0.5, midY = (rg.startY + rg.target.y) * 0.5 + rg.arc;
+        const x = inv * inv * rg.startX + 2 * inv * t * midX + t * t * rg.target.x;
+        const y = inv * inv * rg.startY + 2 * inv * t * midY + t * t * rg.target.y;
+        rg.trail.push({ x, y }); if (rg.trail.length > 10) rg.trail.shift();
+        ctx.save(); ctx.strokeStyle = subjectTint; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.0;
+        ctx.beginPath(); rg.trail.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y))); ctx.stroke();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(x, y, 3.4 * (0.5 + t * 1.4), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        if (t >= 1) {
+          glassCracks.push(buildGlassFracture(rg.target, rg.color));
+          shockwaves.push({ x: rg.target.x, y: rg.target.y, radius: 4, maxRadius: 72, alpha: 0.72, color: "#bae6fd" });
+          screenShake.mag = fxMode === "lite" ? 2.0 : 5.0;
+          rogueImpacts.splice(i, 1);
+        }
+      }
+      for (let i = glassCracks.length - 1; i >= 0; i--) {
+        const gc = glassCracks[i];
+        gc.flash = Math.max(0, gc.flash - dtMs * 0.004);
+        if (gc.healing) {
+          gc.healProgress += dtMs * 0.0038;
+          if (gc.healProgress >= 1) { glassCracks.splice(i, 1); continue; }
+        } else {
+          gc.age += dtMs;
+          if (gc.age >= gc.holdMs + gc.fadeMs) { glassCracks.splice(i, 1); continue; }
+        }
+        const alpha = gc.healing
+          ? Math.max(0, 0.95 * (1 - gc.healProgress))
+          : (gc.age <= gc.holdMs ? 0.92 : Math.max(0, 0.92 * (1 - (gc.age - gc.holdMs) / gc.fadeMs)));
+        ctx.save();
+        if (gc.healing) {
+          const hg = ctx.createRadialGradient(gc.x, gc.y, 1, gc.x, gc.y, 46);
+          hg.addColorStop(0, `rgba(34, 197, 94, ${alpha * 0.7})`);
+          hg.addColorStop(1, "rgba(34, 197, 94, 0)");
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(gc.x, gc.y, 46, 0, Math.PI * 2); ctx.fill();
+        } else if (gc.flash > 0.02) {
+          const fl = ctx.createRadialGradient(gc.x, gc.y, 1, gc.x, gc.y, 44);
+          fl.addColorStop(0, `rgba(224, 242, 254, ${gc.flash * 0.75})`);
+          fl.addColorStop(1, "rgba(56, 189, 248, 0)");
+          ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(gc.x, gc.y, 44, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = alpha;
+        gc.rings.forEach((r) => { ctx.strokeStyle = gc.healing ? "rgba(34,197,94,0.9)" : "rgba(224,242,254,0.95)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(gc.x, gc.y, r, 0, Math.PI * 2); ctx.stroke(); });
+        gc.branches.forEach((segs) => segs.forEach((s) => {
+          ctx.strokeStyle = gc.healing ? "rgba(34,197,94,0.55)" : "rgba(56,189,248,0.45)";
+          ctx.lineWidth = s.w + 2.2; ctx.beginPath(); ctx.moveTo(s.x1 + 1.2, s.y1 + 1.2); ctx.lineTo(s.x2 + 1.2, s.y2 + 1.2); ctx.stroke();
+          ctx.strokeStyle = "rgba(248,250,252,0.98)"; ctx.lineWidth = s.w; ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
+        }));
+        ctx.restore();
+      }
+    }
+
+    let lastFrameTime = performance.now();
+    function renderIcs3D(now = performance.now()) {
+      if (fxMode === "off" || document.hidden) { rafId = null; return; }
+      const dtMs = Math.min(50, Math.max(1, now - lastFrameTime));
+      lastFrameTime = now; bgTime += dtMs * 0.001;
+      pointerOffset.x += (targetPointer.x - pointerOffset.x) * 0.06;
+      pointerOffset.y += (targetPointer.y - pointerOffset.y) * 0.06;
+      if (screenShake.mag > 0.15) { screenShake.x = (Math.random() - 0.5) * screenShake.mag * 2; screenShake.y = (Math.random() - 0.5) * screenShake.mag * 2; screenShake.mag *= 0.87; }
+      else { screenShake.x = 0; screenShake.y = 0; screenShake.mag = 0; }
+      const w = window.innerWidth, h = window.innerHeight;
+      const gateX = w * 0.54 + pointerOffset.x * 0.35, gateY = h * 0.45 + pointerOffset.y * 0.35;
+      const startX = -w * 0.14, startY = -h * 0.18;
+      const styles = getComputedStyle(document.body);
+      const beamColor = styles.getPropertyValue("--beam").trim() || "#38bdf8";
+      const photonColor = styles.getPropertyValue("--photon").trim() || "#fde047";
+      const subjectTint = getSubjectColor(subjectSelect.value);
+      updatePhysicsAnomalies(now, gateX, gateY, subjectTint);
+
+      ctx.save(); ctx.clearRect(0, 0, w, h); ctx.translate(screenShake.x, screenShake.y);
+      drawParallaxGrid(w, h, gateX, gateY, beamColor);
+      ctx.strokeStyle = timerState.running ? "rgba(56, 189, 248, 0.25)" : "rgba(148, 163, 184, 0.11)";
+      ctx.lineWidth = timerState.running ? 2.4 : 1.5;
+      ctx.beginPath(); ctx.moveTo(startX, startY); ctx.lineTo(gateX, gateY); ctx.stroke();
+
+      const densityBoost = 0.16 + Math.min(1, targetDensityRatio) * 0.24;
+      const glow = ctx.createRadialGradient(gateX, gateY, 4, gateX, gateY, Math.min(w, h) * 0.34);
+      glow.addColorStop(0, timerState.running ? `rgba(56, 189, 248, ${densityBoost + 0.12})` : `rgba(56, 189, 248, ${densityBoost})`);
+      glow.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i]; sw.radius += (sw.maxRadius - sw.radius) * 0.055 + 3.2; sw.alpha *= 0.955;
+        if (sw.alpha < 0.02 || sw.radius >= sw.maxRadius) { shockwaves.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = sw.alpha; ctx.strokeStyle = sw.color; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      const speedBoost = (timerState.running ? 1.45 : 0.65) * (1 + Math.min(0.4, targetDensityRatio * 0.35));
+      beamElectrons.forEach((e) => {
+        e.t += e.speed * speedBoost;
+        if (e.t >= 1) { e.t = 0; e.spread = (Math.random() - 0.5) * (timerState.running ? 22 : 42); spawn3DPhotonBurst(gateX, gateY, speedBoost); }
+        const wave = timerState.running ? 0 : Math.sin(bgTime * 2 + e.t * 8) * 10;
+        const bx = startX + (gateX - startX) * e.t + e.spread * 0.4, by = startY + (gateY - startY) * e.t + e.spread + wave;
+        ctx.save(); ctx.fillStyle = beamColor; if (fxMode !== "lite") { ctx.shadowColor = beamColor; ctx.shadowBlur = 8 + targetDensityRatio * 8; }
+        ctx.beginPath(); ctx.arc(bx, by, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      });
+      for (let i = warpPhotons.length - 1; i >= 0; i--) {
+        const p = warpPhotons[i], prevZ = p.z; p.z -= p.vz;
+        if (p.z <= 0.08) { warpPhotons.splice(i, 1); continue; }
+        const depth = 1 - p.z, x1 = gateX + p.dx / prevZ * 24, y1 = gateY + p.dy / prevZ * 24, x2 = gateX + p.dx / p.z * 24, y2 = gateY + p.dy / p.z * 24;
+        const col = p.seed > 0.68 ? subjectTint : (p.seed > 0.25 ? photonColor : beamColor);
+        ctx.save(); ctx.globalAlpha = Math.min(0.95, depth * 1.15); ctx.strokeStyle = col;
+        if (fxMode !== "lite") { ctx.shadowColor = col; ctx.shadowBlur = 9; }
+        ctx.lineWidth = Math.min(5.8, 1.5 + depth * 4.2); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x2, y2, Math.min(4.8, 1.3 + depth * 3.4), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      drawPhysicsAnomalies(dtMs, gateX, gateY, subjectTint, w, h);
+      ctx.restore();
+      rafId = requestAnimationFrame(renderIcs3D);
+    }
+
+    testCrackBtn.addEventListener("click", () => {
+      if (fxMode === "off") return;
+      spawnSpaceChargeImpact(window.innerWidth * 0.54 + pointerOffset.x * 0.35, window.innerHeight * 0.45 + pointerOffset.y * 0.35, "#e0f2fe");
+    });
+    fxToggleBtn.addEventListener("click", () => { fxMode = FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]; applyFxState(); });
+    window.addEventListener("pointermove", (e) => {
+      targetPointer = { x: ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 56, y: ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 44 };
+    }, { passive: true });
+    window.addEventListener("scroll", () => { scrollOffset = window.scrollY || 0; }, { passive: true });
+    window.addEventListener("resize", () => { resizeCanvas(); initIcs3D(); });
+    resizeCanvas(); initIcs3D(); applyFxState();
+
+    const DEFAULT_MILESTONES = [];
+    function getMilestones() { const saved = JSON.parse(localStorage.getItem(MILESTONE_KEY) || "null"); return Array.isArray(saved) ? saved : DEFAULT_MILESTONES; }
+    function renderMilestones() {
+      const list = getMilestones(), now = new Date(), el = document.getElementById("milestonesList");
+      if (!list.length) { el.innerHTML = `<div class="muted" style="margin-top:8px;">No milestones yet.</div>`; return; }
+      el.innerHTML = list.map((m) => {
+        const days = Math.ceil((parseDateSafe(m.date) - now) / 86400000);
+        return `<div class="milestone-item"><div><strong>${escapeHtml(m.title)}</strong> <span class="muted">(${m.date})</span></div><div style="display:flex; align-items:center; gap:8px;"><span class="pill">${days >= 0 ? `${Math.ceil(days / 2)} xD left` : "Passed"}</span><button class="btn-sm btn-danger" onclick="deleteMilestone('${m.id}')" type="button">✕</button></div></div>`;
+      }).join("");
+    }
+    window.deleteMilestone = (id) => { localStorage.setItem(MILESTONE_KEY, JSON.stringify(getMilestones().filter((m) => m.id !== id))); renderMilestones(); };
+    document.getElementById("addMilestoneBtn").addEventListener("click", () => {
+      const title = document.getElementById("milestoneTitle").value.trim(), date = document.getElementById("milestoneDate").value;
+      if (!title || !date) return;
+      localStorage.setItem(MILESTONE_KEY, JSON.stringify([...getMilestones(), { id: String(Date.now()), title, date }]));
+      document.getElementById("milestoneTitle").value = ""; renderMilestones();
+    });
+
+    const donutSlicesStore = {};
+    let showAllRows = false, expandedSummarySubject = null, editingLogId = null;
+
+    function filterLogsBySubject(subj, expandRows = true) {
+      const sel = document.getElementById("filterSubject");
+      const hasOption = Array.from(sel.options).some((o) => o.value === subj);
+      sel.value = hasOption ? subj : "ALL";
+      expandedSummarySubject = hasOption && expandRows ? subj : null;
+      showAllRows = expandRows;
+      renderLogs();
+      document.getElementById("logsCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function drawDonutChart(canvasId, legendId, totals, totalMs, centerLabel, emptyText, onSegmentClick = null, showHours = false) {
+      const dCanvas = document.getElementById(canvasId), dCtx = dCanvas.getContext("2d"), legendEl = document.getElementById(legendId);
+      const w = dCanvas.width, h = dCanvas.height, cx = w / 2, cy = h / 2, rOuter = 60, rInner = 38;
+      dCtx.clearRect(0, 0, w, h);
+      const entries = Object.entries(totals).filter(([, ms]) => ms > 0);
+      donutSlicesStore[canvasId] = [];
+      if (!entries.length || !totalMs) {
+        dCtx.strokeStyle = "rgba(148, 163, 184, 0.28)"; dCtx.lineWidth = rOuter - rInner;
+        dCtx.beginPath(); dCtx.arc(cx, cy, (rOuter + rInner) / 2, 0, Math.PI * 2); dCtx.stroke();
+      } else {
+        let startAngle = -Math.PI / 2;
+        entries.forEach(([subj, ms]) => {
+          const slice = (ms / totalMs) * Math.PI * 2, endAngle = startAngle + slice;
+          dCtx.beginPath(); dCtx.moveTo(cx, cy); dCtx.arc(cx, cy, rOuter, startAngle, endAngle); dCtx.closePath();
+          dCtx.fillStyle = getSubjectColor(subj); dCtx.fill();
+          donutSlicesStore[canvasId].push({ subj, startAngle, endAngle }); startAngle = endAngle;
+        });
+        dCtx.beginPath(); dCtx.arc(cx, cy, rInner, 0, Math.PI * 2);
+        dCtx.fillStyle = getComputedStyle(document.body).getPropertyValue("--bg").trim() || "#070b12"; dCtx.fill();
+      }
+      const centerVal = showHours ? formatHMS(totalMs).slice(0, 5) : (totalMs / 7200000).toFixed(2);
+      dCtx.fillStyle = getComputedStyle(document.body).getPropertyValue("--text").trim() || "#e8eef8";
+      dCtx.font = "800 16px system-ui, sans-serif"; dCtx.textAlign = "center"; dCtx.textBaseline = "middle"; dCtx.fillText(`${centerVal}`, cx, cy - 6);
+      dCtx.fillStyle = getComputedStyle(document.body).getPropertyValue("--muted").trim() || "#93a4bf";
+      dCtx.font = "700 10px system-ui, sans-serif"; dCtx.fillText(centerLabel, cx, cy + 12);
+
+      if (!entries.length) { legendEl.innerHTML = `<div class="muted">${emptyText}</div>`; return; }
+      legendEl.innerHTML = entries.map(([subj, ms]) => {
+        const pct = ((ms / totalMs) * 100).toFixed(0);
+        const valText = showHours ? formatHMS(ms).slice(0, 5) : `${(ms / 7200000).toFixed(2)} xh`;
+        return `<div class="${onSegmentClick ? "legend-item clickable" : "legend-item"}" data-legend-subj="${escapeHtml(subj)}"><div class="legend-left"><span class="color-dot" style="background:${getSubjectColor(subj)}"></span><strong>${escapeHtml(subj)}</strong></div><span class="muted">${valText} • ${pct}%</span></div>`;
+      }).join("");
+      if (onSegmentClick) legendEl.querySelectorAll("[data-legend-subj]").forEach((row) => row.addEventListener("click", () => onSegmentClick(row.getAttribute("data-legend-subj"))));
+    }
+
+    document.getElementById("xmDayDonutCanvas").addEventListener("click", (e) => {
+      const slices = donutSlicesStore["xmDayDonutCanvas"] || []; if (!slices.length) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (e.currentTarget.width / rect.width) - e.currentTarget.width / 2;
+      const y = (e.clientY - rect.top) * (e.currentTarget.height / rect.height) - e.currentTarget.height / 2;
+      const r = Math.hypot(x, y); if (r < 34 || r > 68) return;
+      let angle = Math.atan2(y, x); if (angle < -Math.PI / 2) angle += Math.PI * 2;
+      const hit = slices.find((s) => angle >= s.startAngle && angle <= s.endAngle);
+      if (hit) filterLogsBySubject(hit.subj, true);
+    });
+
+    const currentSehara = convertDoyToSehara(getDayOfYear(new Date()));
+    let selectedXm = currentSehara.xM, selectedXd = currentSehara.xD, xmDrawerOpen = false, chartMode = "line", chartPointCoords = [];
+    const xmDrawer = document.getElementById("xmDrawer"), toggleXmDrawerBtn = document.getElementById("toggleXmDrawerBtn");
+    const chartModeToggleBtn = document.getElementById("chartModeToggleBtn"), xmTooltip = document.getElementById("xmTooltip");
+
+    function setXmDrawer(open) {
+      xmDrawerOpen = open; xmDrawer.classList.toggle("open", open);
+      toggleXmDrawerBtn.textContent = open ? "Hide xM" : "Open xM (30 xD)";
+      if (!open) xmTooltip.style.display = "none";
+      if (open) renderXmView(JSON.parse(localStorage.getItem(LOG_KEY) || "[]"));
+    }
+    toggleXmDrawerBtn.addEventListener("click", () => setXmDrawer(!xmDrawerOpen));
+    document.getElementById("todayCode").addEventListener("click", () => setXmDrawer(!xmDrawerOpen));
+    document.getElementById("streakBadge").addEventListener("click", () => setXmDrawer(!xmDrawerOpen));
+    chartModeToggleBtn.addEventListener("click", () => {
+      chartMode = chartMode === "line" ? "stacked" : "line";
+      chartModeToggleBtn.textContent = chartMode === "line" ? "Stacked Bars" : "Line View";
+      if (xmDrawerOpen) renderXmView(JSON.parse(localStorage.getItem(LOG_KEY) || "[]"));
+    });
+    document.getElementById("prevXmBtn").addEventListener("click", () => { selectedXm = Math.max(1, selectedXm - 1); selectedXd = Math.min(183, (selectedXm - 1) * 30 + 1); renderXmView(JSON.parse(localStorage.getItem(LOG_KEY) || "[]")); });
+    document.getElementById("nextXmBtn").addEventListener("click", () => { selectedXm = Math.min(7, selectedXm + 1); selectedXd = Math.min(183, (selectedXm - 1) * 30 + 1); renderXmView(JSON.parse(localStorage.getItem(LOG_KEY) || "[]")); });
+
+    function buildXdMaps(logs) {
+      const xdMs = {}, xdSessions = {}, xdSubjects = {};
+      logs.forEach((l) => {
+        const xd = getLogXd(l);
+        xdMs[xd] = (xdMs[xd] || 0) + l.ms;
+        (xdSessions[xd] = xdSessions[xd] || []).push(l);
+        (xdSubjects[xd] = xdSubjects[xd] || {})[l.subject] = (xdSubjects[xd][l.subject] || 0) + l.ms;
+      });
+      return { xdMs, xdSessions, xdSubjects };
+    }
+    function renderXmDayPanel(xd, maps) {
+      const totalMs = maps.xdMs[xd] || 0, sessions = maps.xdSessions[xd] || [], intent = getIntents()[xd];
+      document.getElementById("xmDayHeading").textContent = `xD-${xd} [${DAY_NAMES[(xd - 1) % 7]}] — Subject Share`;
+      document.getElementById("xmDayTotalPill").textContent = `${(totalMs / 7200000).toFixed(2)} xh`;
+      drawDonutChart("xmDayDonutCanvas", "xmDayDonutLegend", maps.xdSubjects[xd] || {}, totalMs, `xD-${xd}`, "මේ xD හි sessions log වෙලා නැහැ.", (subj) => filterLogsBySubject(subj, true));
+      document.getElementById("xmDayMetaHint").textContent = (sessions.length ? `Sessions: ${sessions.length} • Notes: ${sessions.filter((s) => s.note).length}` : "No sessions logged.") + (intent ? ` • Intent: "${intent}"` : "");
+    }
+    function drawXmChart(startXd, endXd, maps) {
+      const c = document.getElementById("xmChartCanvas"), g = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = c.clientWidth || 880, cssH = 220;
+      if (c.width !== Math.floor(cssW * dpr) || c.height !== Math.floor(cssH * dpr)) { c.width = Math.floor(cssW * dpr); c.height = Math.floor(cssH * dpr); }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cssW, cssH);
+      const days = [];
+      for (let xd = startXd; xd <= endXd; xd++) {
+        const subMap = {}, raw = maps.xdSubjects[xd] || {};
+        Object.keys(raw).forEach((k) => { subMap[k] = raw[k] / 7200000; });
+        days.push({ xd, xh: (maps.xdMs[xd] || 0) / 7200000, subMap });
+      }
+      const yMax = Math.ceil(Math.max(...days.map((d) => d.xh), dailyTargetXh, 2) / 2) * 2;
+      const padL = 44, padR = 16, padT = 18, padB = 34, plotW = Math.max(10, cssW - padL - padR), plotH = Math.max(10, cssH - padT - padB);
+      const styles = getComputedStyle(document.body), accent = styles.getPropertyValue("--accent").trim() || "#38bdf8", accent2 = styles.getPropertyValue("--accent-2").trim() || "#22c55e", muted = styles.getPropertyValue("--muted").trim() || "#93a4bf", text = styles.getPropertyValue("--text").trim() || "#e8eef8";
+      g.font = "600 11px system-ui, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle";
+      for (let i = 0; i <= 4; i++) { const val = (yMax / 4) * i, y = padT + plotH - (val / yMax) * plotH; g.strokeStyle = "rgba(148,163,184,0.16)"; g.beginPath(); g.moveTo(padL, y); g.lineTo(padL + plotW, y); g.stroke(); g.fillStyle = muted; g.fillText(`${val.toFixed(val % 1 === 0 ? 0 : 1)}h`, padL - 7, y); }
+      const targetY = padT + plotH - (Math.min(dailyTargetXh, yMax) / yMax) * plotH;
+      g.save(); g.setLineDash([5, 5]); g.strokeStyle = "rgba(245,158,11,0.65)"; g.beginPath(); g.moveTo(padL, targetY); g.lineTo(padL + plotW, targetY); g.stroke(); g.restore();
+      const slotW = plotW / Math.max(1, days.length);
+      chartPointCoords = days.map((d, idx) => ({ ...d, x: chartMode === "stacked" ? padL + idx * slotW + slotW / 2 : padL + (days.length === 1 ? plotW / 2 : (idx / (days.length - 1)) * plotW), y: padT + plotH - (d.xh / yMax) * plotH, slotW }));
+      if (chartMode === "stacked") {
+        const barW = Math.max(4, slotW * 0.68);
+        chartPointCoords.forEach((p) => {
+          let stackY = padT + plotH;
+          Object.entries(p.subMap).forEach(([subj, val]) => { if (val <= 0) return; const hSeg = (val / yMax) * plotH; g.fillStyle = getSubjectColor(subj); g.fillRect(p.x - barW / 2, stackY - hSeg, barW, hSeg); stackY -= hSeg; });
+          if (p.xd === selectedXd) { g.strokeStyle = "#fff"; g.lineWidth = 1.6; g.strokeRect(p.x - barW / 2, padT + plotH - (p.xh / yMax) * plotH, barW, (p.xh / yMax) * plotH); }
+        });
+      } else {
+        if (chartPointCoords.length > 1) {
+          const grad = g.createLinearGradient(0, padT, 0, padT + plotH); grad.addColorStop(0, "rgba(56,189,248,0.34)"); grad.addColorStop(1, "rgba(56,189,248,0.01)");
+          g.beginPath(); g.moveTo(chartPointCoords[0].x, padT + plotH); chartPointCoords.forEach((p) => g.lineTo(p.x, p.y)); g.lineTo(chartPointCoords[chartPointCoords.length - 1].x, padT + plotH); g.closePath(); g.fillStyle = grad; g.fill();
+        }
+        g.strokeStyle = accent; g.lineWidth = 2.4; g.beginPath(); chartPointCoords.forEach((p, idx) => (idx === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y))); g.stroke();
+        chartPointCoords.forEach((p) => { const isSel = p.xd === selectedXd; g.beginPath(); g.arc(p.x, p.y, isSel ? 5.5 : (p.xh > 0 ? 3.2 : 2), 0, Math.PI * 2); g.fillStyle = isSel ? accent2 : (p.xh > 0 ? accent : "rgba(148,163,184,0.45)"); g.fill(); if (isSel) { g.strokeStyle = "#fff"; g.lineWidth = 1.6; g.stroke(); } });
+      }
+      g.textAlign = "center"; g.textBaseline = "top";
+      chartPointCoords.forEach((p, idx) => { if (idx % 5 === 0 || idx === chartPointCoords.length - 1 || p.xd === selectedXd) { g.fillStyle = p.xd === selectedXd ? text : muted; g.fillText(`${p.xd}`, p.x, padT + plotH + 8); } });
+      document.getElementById("xmChartTitle").textContent = `${MONTH_NAMES[selectedXm - 1] || `xM${selectedXm}`} (${chartMode === "stacked" ? "Stacked Bars" : "Line"})`;
+      document.getElementById("xmChartMeta").textContent = `Total: ${days.reduce((a, d) => a + d.xh, 0).toFixed(2)} xh`;
+    }
+    function findNearestChartPoint(clientX) {
+      if (!chartPointCoords.length) return null;
+      const clickX = clientX - document.getElementById("xmChartCanvas").getBoundingClientRect().left;
+      return chartPointCoords.reduce((best, p) => (Math.abs(p.x - clickX) < Math.abs(best.x - clickX) ? p : best), chartPointCoords[0]);
+    }
+    const xmChartCanvas = document.getElementById("xmChartCanvas");
+    xmChartCanvas.addEventListener("mousemove", (e) => {
+      const p = findNearestChartPoint(e.clientX); if (!p) return;
+      const rows = Object.entries(p.subMap).filter(([, v]) => v > 0).map(([subj, v]) => `<div class="tt-row"><span><span class="color-dot" style="background:${getSubjectColor(subj)};margin-right:5px;"></span>${escapeHtml(subj)}</span><strong>${v.toFixed(2)} xh</strong></div>`).join("");
+      xmTooltip.innerHTML = `<div class="tt-title">xD-${p.xd} • ${p.xh.toFixed(2)} xh</div>${rows || `<div class="muted">No logs</div>`}`;
+      xmTooltip.style.display = "block"; xmTooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 12)}px`; xmTooltip.style.top = `${Math.max(8, e.clientY - 68)}px`;
+    });
+    xmChartCanvas.addEventListener("mouseleave", () => { xmTooltip.style.display = "none"; });
+    xmChartCanvas.addEventListener("click", (e) => { const p = findNearestChartPoint(e.clientX); if (p) selectXmDay(p.xd); });
+
+    function renderXmView(logs) {
+      const maps = buildXdMaps(logs), startXd = (selectedXm - 1) * 30 + 1, endXd = Math.min(183, startXd + 29), targetMs = dailyTargetXh * 7200000;
+      document.getElementById("xmTitle").textContent = `${MONTH_NAMES[selectedXm - 1] || `xM${selectedXm}`} — xD-${startXd} to xD-${endXd}`;
+      const cells = [];
+      for (let xd = startXd; xd <= endXd; xd++) {
+        const ratio = (maps.xdMs[xd] || 0) / targetMs;
+        let cls = ratio >= 1 ? "hm-3" : ratio >= 0.5 ? "hm-2" : ratio > 0 ? "hm-1" : "";
+        if (xd === selectedXd) cls += " active";
+        cells.push(`<div class="xm-cell ${cls}" onclick="selectXmDay(${xd})">xD-${xd}</div>`);
+      }
+      document.getElementById("xmGrid").innerHTML = cells.join("");
+      renderXmDayPanel(selectedXd, maps); drawXmChart(startXd, endXd, maps);
+    }
+    window.selectXmDay = (xd) => { selectedXd = xd; selectedXm = Math.min(7, Math.max(1, Math.floor((xd - 1) / 30) + 1)); if (xmDrawerOpen) renderXmView(JSON.parse(localStorage.getItem(LOG_KEY) || "[]")); };
+
+    function updateXhClock(now) {
+      const sec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds(), xhVal = sec / 7200, doy = getDayOfYear(now), isFirstHalf = doy % 2 === 1;
+      const xDProgress = isFirstHalf ? xhVal : 12 + xhVal, cyclePct = Math.min(100, (xDProgress / 24) * 100);
+      document.getElementById("liveXhClock").textContent = `2x Cycle: ${xhVal.toFixed(2)} xh (${xDProgress.toFixed(1)}/24 xD)`;
+      document.getElementById("cycleProgressBar").style.width = `${cyclePct.toFixed(1)}%`;
+      document.getElementById("cycleProgressText").textContent = `48h Cycle: ${xDProgress.toFixed(1)} / 24 xh (${cyclePct.toFixed(0)}%)`;
+      document.getElementById("halfLabelText").textContent = isFirstHalf ? "1st Half (xD-A)" : "2nd Half (xD-B)";
+    }
+    function updateTodayAndEA() {
+      const now = new Date(); updateXhClock(now);
+      const doy = getDayOfYear(now), s = convertDoyToSehara(doy), intent = getIntents()[s.xD];
       document.getElementById("todayCode").textContent = `xD-${String(s.xD).padStart(2, "0")} [${s.dayName.split(" ")[0]}]`;
       document.getElementById("todayMeta").textContent = `${s.mLabel} | xW${String(s.xW).padStart(2, "0")} | ${s.dayName}`;
-      document.getElementById("todayReverse").textContent = `DOY: ${doy} (${s.half}) • Normal 2x pair: 1 xD = 48h`;
-
-      const eaTarget = new Date(2027, 9, 15); // Oct 15, 2027
-      const diffDays = Math.ceil((eaTarget - now) / 86400000);
-      const diffXd = Math.max(0, 144 - s.xD);
-      document.getElementById("eaCountdown").textContent =
-        `EA Cutoff: ${diffDays}d (${diffXd} xD left)`;
+      document.getElementById("todayReverse").textContent = `Cycle Slot: ${doy} (${s.half})${intent ? ` • Intent: ${intent}` : " • Tap xD to view 30-xD xM"}`;
+      const diffDays = Math.ceil((new Date(2027, 9, 15) - now) / 86400000);
+      document.getElementById("eaCountdown").textContent = `EA Cutoff: ${Math.max(0, Math.ceil(diffDays / 2))} xD left`;
+      const pct = Math.min(100, Math.max(0, (s.xD / 144) * 100));
+      document.getElementById("eaProgressBar").style.width = `${pct.toFixed(1)}%`;
+      document.getElementById("eaProgressText").textContent = `xD-${s.xD} / 144 (${pct.toFixed(1)}%)`;
     }
 
+    function checkBlockChime(ms) {
+      const mode = document.getElementById("blockModeSelect").value; if (mode === "free" || !timerState.running) return;
+      const completed = Math.floor(ms / (mode === "50_10" ? 60 * 60000 : 105 * 60000));
+      if (completed > (timerState.lastChimeBlock || 0)) { timerState.lastChimeBlock = completed; saveTimerState(); playChime(); triggerShockwave("#22c55e", 1); }
+    }
+    function getLiveValidBreakPreviewMs() {
+      if (timerState.running || !timerState.lastActiveAt) return 0;
+      const gap = Date.now() - timerState.lastActiveAt;
+      return (gap <= 0 || gap > BREAK_LIMIT_MS) ? 0 : gap;
+    }
+    function syncStartPauseButton() {
+      const btn = document.getElementById("startPauseBtn");
+      if (timerState.running) {
+        btn.textContent = "Pause";
+        btn.className = "btn-warn";
+      } else {
+        btn.textContent = "Start";
+        btn.className = "btn-success";
+      }
+    }
     function updateTimerUI() {
-      const ms = getElapsedMs();
-      document.getElementById("timerDisplay").textContent = formatHMS(ms);
-      const normalHours = ms / 3600000;
-      const xh = normalHours / 2;
-      document.getElementById("xhReadout").textContent =
-        `${xh.toFixed(2)} xh (${normalHours.toFixed(2)} normal h)`;
+      const sessionMs = getElapsedMs();
+      const cycleTotalMs = getTodayLoggedMs() + sessionMs;
+      document.getElementById("timerDisplay").textContent = formatXh(cycleTotalMs);
+      document.getElementById("sessionTimerParen").textContent = `(${formatXh(sessionMs)})`;
+      document.getElementById("pulseDot").classList.toggle("running", !!timerState.running);
+      syncStartPauseButton();
+      const breakEl = document.getElementById("breakStatusText");
+      if (timerState.running) breakEl.textContent = "Break rule: ≤ 2h counts • > 2h ignored";
+      else if (timerState.lastActiveAt) { const gap = Math.max(0, Date.now() - timerState.lastActiveAt); breakEl.textContent = gap > BREAK_LIMIT_MS ? `Away > 2h (${formatHMS(gap)}) • Break ignored` : `Break rule: ≤ 2h counts • Current break: ${formatHMS(gap)}`; }
+      else breakEl.textContent = "Break rule: ≤ 2h counts • Current break: 00:00:00";
+      checkBlockChime(sessionMs);
+    }
+
+    function addLogEntry(ms, subject, note = "", tag = "Learning", dateStr = null) {
+      const dateObj = dateStr ? parseDateSafe(dateStr) : new Date();
+      const s = convertDoyToSehara(getDayOfYear(dateObj));
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      logs.push({ id: Date.now() + Math.random().toString(16).slice(2), date: dateStr || getLocalDateKey(dateObj), xD: s.xD, cycleKey: `${dateObj.getFullYear()}-xD${s.xD}`, subject, tag: normalizeTag(tag), note, ms });
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      triggerShockwave(getSubjectColor(subject), 1.05);
+      renderLogs();
+      updateTimerUI();
+    }
+    function computeStreak(logs) {
+      const cycleMs = {}; logs.forEach((l) => { const ck = getLogCycleKey(l); cycleMs[ck] = (cycleMs[ck] || 0) + l.ms; });
+      const targetMs = dailyTargetXh * 7200000; let streak = 0; const cursor = new Date();
+      for (let i = 0; i < 365; i++) {
+        if ((cycleMs[getXdCycleKey(cursor)] || 0) >= targetMs) { streak += 1; cursor.setDate(cursor.getDate() - 2); }
+        else break;
+      }
+      document.getElementById("streakBadge").textContent = `Streak: ${streak} xD`;
+    }
+
+    function renderBreakAudit(logs, breaks) {
+      const blocks90 = logs.filter((l) => l.ms >= 90 * 60000).length;
+      const lateSessions = logs.filter((l) => { const d = parseDateSafe(l.date); return d.getHours() >= 22 || d.getHours() <= 5; });
+      const lateAvgMin = lateSessions.length ? (lateSessions.reduce((a, b) => a + b.ms, 0) / lateSessions.length / 60000).toFixed(0) : 0;
+      const validBreakCount = breaks.filter((b) => (b.breakMs || 0) <= BREAK_LIMIT_MS).length;
+      const tagCounts = {}; logs.forEach((l) => { const t = normalizeTag(l.tag); tagCounts[t] = (tagCounts[t] || 0) + 1; });
+      const tagStr = FOCUS_TAGS.map((t) => `${t}: ${tagCounts[t] || 0}`).join(" • ");
+      document.getElementById("breakAuditStrip").innerHTML =
+        `<span><strong>Break Audit:</strong> 90m+ blocks: <strong>${blocks90}</strong></span>` +
+        `<span>• Valid breaks (≤2h): <strong>${validBreakCount}</strong></span>` +
+        `<span>• Off-peak avg: <strong>${lateAvgMin}m</strong></span>` +
+        `<span>• Tags: ${tagStr}</span>`;
     }
 
     function renderLogs() {
-      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
-      const tbody = document.getElementById("logBody");
-      if (!logs.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="empty">තාම sessions log කරලා නැහැ.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = logs.slice().reverse().map((item) => `
-        <tr>
-          <td>xD-${item.xD} (${item.date})</td>
-          <td>${item.subject}</td>
-          <td>${formatHMS(item.ms)}</td>
-          <td>${(item.ms / 7200000).toFixed(2)} xh</td>
-        </tr>
-      `).join("");
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"), breaks = getBreaks();
+      const filterVal = document.getElementById("filterSubject").value, filterTag = document.getElementById("filterTag").value;
+      const searchVal = (document.getElementById("logSearchInput").value || "").trim().toLowerCase();
+      const now = new Date(), curCycleKey = getXdCycleKey(now), currentXd = convertDoyToSehara(getDayOfYear(now)).xD;
+      let cycleMs = 0, xwMs = 0;
+      const allTotals = {}, allCounts = {}, cycleTotals = {}, cycleItems = [];
+
+      logs.forEach((item) => {
+        item.tag = normalizeTag(item.tag);
+        allTotals[item.subject] = (allTotals[item.subject] || 0) + item.ms;
+        allCounts[item.subject] = (allCounts[item.subject] || 0) + 1;
+        const xd = getLogXd(item);
+        if (currentXd - xd >= 0 && currentXd - xd < 7) xwMs += item.ms;
+        if (getLogCycleKey(item) === curCycleKey) {
+          cycleMs += item.ms;
+          cycleTotals[item.subject] = (cycleTotals[item.subject] || 0) + item.ms;
+          cycleItems.push(item);
+        }
+      });
+
+      const cycleBreaks = breaks.filter((b) => (b.cycleKey || getXdCycleKey(parseDateSafe(b.date))) === curCycleKey);
+      const cycleBreakMs = cycleBreaks.reduce((a, b) => a + (b.breakMs || 0), 0) + getLiveValidBreakPreviewMs();
+      const cycleXh = cycleMs / 7200000;
+      targetDensityRatio = Math.min(1.5, cycleXh / Math.max(0.5, dailyTargetXh));
+
+      if (cycleXh >= dailyTargetXh && !targetHitToday && cycleMs > 0) { targetHitToday = true; triggerShockwave("#22c55e", 1.35); }
+
+      const xwTargetXh = dailyTargetXh * 7, xwXh = xwMs / 7200000, xwPct = Math.min(100, (xwXh / Math.max(0.5, xwTargetXh)) * 100);
+      document.getElementById("xwPaceBadge").textContent = `xW Pace: ${xwPct.toFixed(0)}%`;
+      document.getElementById("xwProgressBar").style.width = `${xwPct.toFixed(1)}%`;
+      document.getElementById("xwProgressText").textContent = `xW Pace (7 xD): ${xwPct.toFixed(0)}%`;
+      document.getElementById("xwTargetText").textContent = `${xwXh.toFixed(1)} / ${xwTargetXh.toFixed(1)} xh`;
+
+      document.getElementById("todayTotalText").textContent = `This xD: ${cycleXh.toFixed(2)} xh (${(cycleMs / 3600000).toFixed(1)} 2x-eq h)`;
+      document.getElementById("dailyTargetBar").style.width = `${Math.min(100, (cycleXh / dailyTargetXh) * 100).toFixed(1)}%`;
+      document.getElementById("todayWorkSummary").textContent = `මේ xD-${currentXd} හි log වුණ sessions: ${cycleItems.length} • Study: ${cycleXh.toFixed(2)} xh • Break (≤2h): ${formatHMS(cycleBreakMs).slice(0, 5)}`;
+
+      drawDonutChart("todayDonutCanvas", "donutLegend", cycleTotals, cycleMs, `xD-${currentXd}`, "මේ xD හි session එකක් log කළාම subject graph එක පෙනේ.");
+      drawDonutChart("balanceDonutCanvas", "balanceLegend", { Study: cycleMs, Break: cycleBreakMs }, cycleMs + cycleBreakMs, "ACTIVE", "මේ xD හි timer start කළාම Study vs Break (≤2h) පෙනේ.", null, true);
+      renderBreakAudit(logs, breaks);
+
+      document.getElementById("todayWorkList").innerHTML = cycleItems.length
+        ? cycleItems.slice(-4).reverse().map((it) => `<div class="work-item"><div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span class="color-dot" style="background:${getSubjectColor(it.subject)}"></span><strong>${escapeHtml(it.subject)}</strong><span class="tag-pill">${escapeHtml(normalizeTag(it.tag))}</span><span class="muted">${it.note ? `— ${escapeHtml(it.note)}` : ""}</span></div><span class="pill">${(it.ms / 7200000).toFixed(2)} xh</span></div>`).join("")
+        : `<div class="muted">මේ xD-${currentXd} හි තාම session එකක් log වෙලා නැහැ.</div>`;
+
+      const subjects = Object.keys(DEFAULT_SUBJECT_COLORS);
+      document.getElementById("subjectStats").innerHTML = subjects.map((subj) => {
+        const subXh = (allTotals[subj] || 0) / 7200000;
+        return `<div class="stat-box"><div class="stat-label"><span class="color-dot" style="background:${getSubjectColor(subj)}"></span>${escapeHtml(subj)}</div><div class="stat-val">${subXh.toFixed(2)} xh</div><div class="muted" style="font-size:0.72rem;">${allCounts[subj] || 0} sessions</div></div>`;
+      }).join("");
+
+      const activeSubjects = Object.keys(allTotals);
+      const summarySubjects = filterVal === "ALL" ? activeSubjects : activeSubjects.filter((s) => s === filterVal);
+      document.getElementById("logSummaryList").innerHTML = summarySubjects.length
+        ? summarySubjects.map((subj) => {
+          const isExpanded = showAllRows && expandedSummarySubject === subj;
+          return `<div class="log-summary-card ${isExpanded ? "active" : ""}"><div style="display:flex; align-items:center; gap:8px;"><span class="color-dot" style="background:${getSubjectColor(subj)}"></span><strong>${escapeHtml(subj)}</strong><span class="muted">(${allCounts[subj] || 0} sessions • ${(allTotals[subj] / 7200000).toFixed(2)} xh)</span></div><button class="btn-sm ${isExpanded ? "btn-primary" : ""}" type="button" onclick="toggleSubjectRows('${subj.replace(/'/g, "\\'")}')">${isExpanded ? "Show Less" : "Show All"}</button></div>`;
+        }).join("")
+        : `<div class="muted">තාම sessions log කරලා නැහැ.</div>`;
+
+      const controlsBar = document.getElementById("logControlsBar"), tableWrap = document.getElementById("logTableWrap");
+      const shouldShowRows = showAllRows || filterVal !== "ALL" || filterTag !== "ALL" || searchVal.length > 0 || editingLogId !== null;
+      controlsBar.classList.toggle("open", shouldShowRows); tableWrap.style.display = shouldShowRows ? "block" : "none";
+      document.getElementById("toggleAllLogsBtn").textContent = shouldShowRows ? "Show Less" : "Show All Rows";
+
+      const indexed = logs.map((item, idx) => ({ item, idx, key: item.id || String(idx) })).filter(({ item }) => {
+        if (filterVal !== "ALL" && item.subject !== filterVal) return false;
+        if (filterTag !== "ALL" && normalizeTag(item.tag) !== filterTag) return false;
+        if (!searchVal) return true;
+        return `${item.note || ""} ${normalizeTag(item.tag)} ${item.date || ""} xd-${getLogXd(item)} ${item.subject || ""}`.toLowerCase().includes(searchVal);
+      }).reverse();
+
+      document.getElementById("logMatchCount").textContent = `${indexed.length} rows`;
+      document.getElementById("logBody").innerHTML = indexed.length
+        ? indexed.map(({ item, idx, key }) => {
+          const curTag = normalizeTag(item.tag);
+          const xd = getLogXd(item);
+          if (editingLogId === key) {
+            const tagOpts = FOCUS_TAGS.map((t) => `<option value="${t}" ${curTag === t ? "selected" : ""}>${t}</option>`).join("");
+            return `<tr><td>xD-${xd}</td><td>${escapeHtml(item.subject)}</td><td><select id="editTag_${idx}" style="padding:4px 6px; font-size:0.78rem;">${tagOpts}</select></td><td><input type="text" id="editNote_${idx}" value="${escapeHtml(item.note || "")}" style="width:100%; padding:4px 8px; font-size:0.8rem;" /></td><td>${formatHMS(item.ms)}</td><td>${(item.ms / 7200000).toFixed(2)} xh</td><td style="white-space:nowrap;"><button class="btn-sm btn-success" onclick="saveEditLog(${idx})" type="button">Save</button><button class="btn-sm" onclick="cancelEditLog()" type="button">✕</button></td></tr>`;
+          }
+          return `<tr><td>xD-${xd}</td><td><span class="color-dot" style="background:${getSubjectColor(item.subject)}; margin-right:6px;"></span>${escapeHtml(item.subject)}</td><td><span class="tag-pill">${escapeHtml(curTag)}</span></td><td class="muted">${escapeHtml(item.note || "-")}</td><td>${formatHMS(item.ms)}</td><td>${(item.ms / 7200000).toFixed(2)} xh</td><td style="white-space:nowrap;"><button class="btn-sm" onclick="startEditLog(${idx})" type="button">Edit</button><button class="btn-sm btn-danger" onclick="deleteLog(${idx})" aria-label="Delete" type="button">✕</button></td></tr>`;
+        }).join("")
+        : `<tr><td colspan="7" class="empty">ගැළපෙන sessions හමු වුණේ නැහැ.</td></tr>`;
+
+      computeStreak(logs);
+      mirrorToIndexedDB({ schemaVersion: SCHEMA_VERSION, logs, breaks, milestones: getMilestones(), intents: getIntents() });
+      if (xmDrawerOpen) renderXmView(logs);
     }
 
-    document.getElementById("startBtn").addEventListener("click", () => {
-      if (!timerState.running) {
-        timerState.running = true;
-        timerState.startedAt = Date.now();
-        saveTimerState();
-      }
-    });
+    window.startEditLog = (index) => { const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); if (!logs[index]) return; editingLogId = logs[index].id || String(index); showAllRows = true; renderLogs(); };
+    window.cancelEditLog = () => { editingLogId = null; renderLogs(); };
+    window.saveEditLog = (index) => {
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); if (!logs[index]) return;
+      logs[index].note = (document.getElementById(`editNote_${index}`)?.value || "").trim();
+      logs[index].tag = normalizeTag(document.getElementById(`editTag_${index}`)?.value);
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs)); editingLogId = null; renderLogs();
+    };
+    window.toggleSubjectRows = (subj) => {
+      const sel = document.getElementById("filterSubject");
+      if (showAllRows && expandedSummarySubject === subj) { expandedSummarySubject = null; showAllRows = false; sel.value = "ALL"; document.getElementById("filterTag").value = "ALL"; document.getElementById("logSearchInput").value = ""; renderLogs(); return; }
+      filterLogsBySubject(subj, true);
+    };
 
-    document.getElementById("pauseBtn").addEventListener("click", () => {
-      if (timerState.running) {
-        timerState.accumulatedMs = getElapsedMs();
-        timerState.running = false;
-        timerState.startedAt = null;
-        saveTimerState();
-        updateTimerUI();
-      }
-    });
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      timerState = { running: false, startedAt: null, accumulatedMs: 0 };
-      saveTimerState();
-      updateTimerUI();
-    });
-
-    document.getElementById("saveBtn").addEventListener("click", () => {
-      const ms = getElapsedMs();
-      if (ms < 1000) return;
-      const now = new Date();
-      const s = convertDoyToSehara(getDayOfYear(now));
-      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
-      logs.push({
-        date: now.toISOString().slice(0, 10),
-        xD: s.xD,
-        subject: document.getElementById("subjectSelect").value,
-        ms
-      });
-      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
-      timerState = { running: false, startedAt: null, accumulatedMs: 0 };
-      saveTimerState();
-      updateTimerUI();
+    document.getElementById("toggleAllLogsBtn").addEventListener("click", () => {
+      const isOpen = showAllRows || document.getElementById("filterSubject").value !== "ALL" || document.getElementById("filterTag").value !== "ALL" || document.getElementById("logSearchInput").value.trim().length > 0;
+      if (isOpen) { document.getElementById("filterSubject").value = "ALL"; document.getElementById("filterTag").value = "ALL"; document.getElementById("logSearchInput").value = ""; expandedSummarySubject = null; editingLogId = null; showAllRows = false; }
+      else { expandedSummarySubject = null; showAllRows = true; }
       renderLogs();
     });
+    document.getElementById("logSearchInput").addEventListener("input", renderLogs);
+    document.getElementById("clearLogFiltersBtn").addEventListener("click", () => { document.getElementById("filterSubject").value = "ALL"; document.getElementById("filterTag").value = "ALL"; document.getElementById("logSearchInput").value = ""; expandedSummarySubject = null; editingLogId = null; renderLogs(); });
+
+    const manualLogBox = document.getElementById("manualLogBox");
+    document.getElementById("manualDateInput").value = getLocalDateKey(new Date());
+    document.getElementById("toggleManualBtn").addEventListener("click", () => manualLogBox.classList.toggle("open"));
+    document.getElementById("saveManualLogBtn").addEventListener("click", () => {
+      const dateStr = document.getElementById("manualDateInput").value, mins = parseFloat(document.getElementById("manualMinutesInput").value);
+      if (!dateStr || !mins || mins <= 0) return;
+      addLogEntry(mins * 60000, document.getElementById("manualSubjectInput").value, document.getElementById("manualNoteInput").value.trim(), document.getElementById("manualTagInput").value, dateStr);
+      document.getElementById("manualMinutesInput").value = ""; document.getElementById("manualNoteInput").value = ""; showAllRows = true; renderLogs();
+    });
+    window.deleteLog = (index) => { const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); if (index < 0 || index >= logs.length || !confirm("මේ study session එක delete කරන්නද?")) return; logs.splice(index, 1); localStorage.setItem(LOG_KEY, JSON.stringify(logs)); renderLogs(); updateTimerUI(); };
+
+    document.getElementById("filterSubject").addEventListener("change", () => { const val = document.getElementById("filterSubject").value; expandedSummarySubject = val !== "ALL" ? val : null; showAllRows = val !== "ALL"; renderLogs(); });
+    document.getElementById("filterTag").addEventListener("change", () => { showAllRows = true; renderLogs(); });
+
+    function toggleTimerRun() {
+      if (!timerState.running) {
+        const now = Date.now();
+        if (timerState.lastActiveAt && getXdCycleKey(new Date(timerState.lastActiveAt)) === getXdCycleKey(new Date(now))) recordBreakGap(timerState.lastActiveAt, now, "resume");
+        timerState.running = true; timerState.startedAt = now; if (!timerState.firstStartAt) timerState.firstStartAt = now;
+        saveTimerState(); updateTimerUI(); renderLogs(); triggerShockwave("#22c55e", 0.85);
+      } else {
+        timerState.accumulatedMs = getElapsedMs(); timerState.running = false; timerState.startedAt = null; timerState.lastActiveAt = Date.now();
+        saveTimerState(); updateTimerUI();
+      }
+    }
+    document.getElementById("startPauseBtn").addEventListener("click", toggleTimerRun);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      timerState = { running: false, startedAt: null, accumulatedMs: 0, lastChimeBlock: 0, firstStartAt: timerState.firstStartAt, lastActiveAt: Date.now() };
+      clearCrashGuard(); saveTimerState(); updateTimerUI();
+    });
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const ms = getElapsedMs(); if (ms < 1000) return;
+      const now = Date.now();
+      addLogEntry(ms, subjectSelect.value, document.getElementById("sessionNoteInput").value.trim(), document.getElementById("focusTagSelect").value);
+      document.getElementById("sessionNoteInput").value = "";
+      timerState = { running: false, startedAt: null, accumulatedMs: 0, lastChimeBlock: 0, firstStartAt: timerState.firstStartAt || now, lastActiveAt: now };
+      clearCrashGuard(); saveTimerState(); updateTimerUI();
+    });
+    document.querySelectorAll("[data-quick-min]").forEach((btn) => btn.addEventListener("click", () => {
+      const mins = parseInt(btn.getAttribute("data-quick-min"), 10); if (!mins) return;
+      addLogEntry(mins * 60000, subjectSelect.value, document.getElementById("sessionNoteInput").value.trim(), document.getElementById("focusTagSelect").value);
+    }));
 
     document.getElementById("toSeharaBtn").addEventListener("click", () => {
-      const val = document.getElementById("normalDateInput").value;
-      if (!val) return;
-      const d = new Date(val + "T00:00:00");
-      const doy = getDayOfYear(d);
-      const s = convertDoyToSehara(doy);
-      document.getElementById("converterResult").textContent =
-        `${val} (DOY ${doy}, ${s.half}) → ${s.mLabel} | xW${s.xW} | xD-${s.xD} [${s.dayName}]`;
+      const val = document.getElementById("normalDateInput").value; if (!val) return;
+      const doy = getDayOfYear(parseDateSafe(val)), s = convertDoyToSehara(doy);
+      document.getElementById("converterResult").textContent = `${val} (Slot ${doy}, ${s.half}) → ${s.mLabel} | xW${s.xW} | xD-${s.xD} [${s.dayName}]`;
+    });
+    document.getElementById("toNormalBtn").addEventListener("click", () => {
+      const year = parseInt(document.getElementById("xdYearSelect").value, 10) || 2027, xD = parseInt(document.getElementById("xdInput").value, 10);
+      if (!xD || xD < 1) return;
+      document.getElementById("converterResult").textContent = `xD-${xD} [${DAY_NAMES[(xD - 1) % 7]}] → ${year} Ref pair: ${doyToDate(year, 2 * xD - 1)} & ${doyToDate(year, 2 * xD)}`;
     });
 
-    document.getElementById("toNormalBtn").addEventListener("click", () => {
-      const xD = parseInt(document.getElementById("xdInput").value, 10);
-      if (!xD || xD < 1) return;
-      const d1 = 2 * xD - 1;
-      const d2 = 2 * xD;
-      const date1 = doyToDate(2027, d1);
-      const date2 = doyToDate(2027, d2);
-      const xN = (xD - 1) % 7;
-      document.getElementById("converterResult").textContent =
-        `xD-${xD} [${DAY_NAMES[xN]}] → 2027 Normal pair: ${date1} (DOY ${d1}) & ${date2} (DOY ${d2})`;
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]");
+      const rows = logs.map((l) => [l.date, getLogXd(l), l.subject, normalizeTag(l.tag), (l.ms / 60000).toFixed(1), (l.ms / 7200000).toFixed(2), `"${String(l.note || "").replace(/"/g, '""')}"`].join(","));
+      const blob = new Blob([["date,xD,subject,tag,minutes,xh,note", ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "ape-calendar-logs.csv"; a.click(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("copyMdBtn").addEventListener("click", async () => {
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"), curCycleKey = getXdCycleKey(new Date()), s = convertDoyToSehara(getDayOfYear(new Date()));
+      const cycleLogs = logs.filter((l) => getLogCycleKey(l) === curCycleKey);
+      const lines = [`### xD-${s.xD} — ${(cycleLogs.reduce((a, b) => a + b.ms, 0) / 7200000).toFixed(2)} xh`, `- Intent: ${getIntents()[s.xD] || "-"}`, ...cycleLogs.map((l) => `- **${l.subject}** [${normalizeTag(l.tag)}] (${(l.ms / 7200000).toFixed(2)} xh)${l.note ? `: ${l.note}` : ""}`)];
+      try { await navigator.clipboard.writeText(lines.join("\n")); const btn = document.getElementById("copyMdBtn"), prev = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = prev; }, 1400); } catch { alert("Clipboard access denied."); }
+    });
+
+    document.getElementById("copyXwBtn").addEventListener("click", async () => {
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || "[]"), currentXd = convertDoyToSehara(getDayOfYear(new Date())).xD;
+      const xwLogs = logs.filter((l) => { const xd = getLogXd(l); return currentXd - xd >= 0 && currentXd - xd < 7; });
+      const bySub = {}; xwLogs.forEach((l) => { bySub[l.subject] = (bySub[l.subject] || 0) + l.ms; });
+      const notes = [...new Set(xwLogs.map((l) => l.note).filter(Boolean))].slice(0, 6);
+      const lines = [
+        `### xW Summary (xD-${Math.max(1, currentXd - 6)}..xD-${currentXd})`,
+        `- Total: ${(xwLogs.reduce((a, b) => a + b.ms, 0) / 7200000).toFixed(2)} xh (${xwLogs.length} sessions)`,
+        ...Object.entries(bySub).map(([s, ms]) => `- ${s}: ${(ms / 7200000).toFixed(2)} xh`),
+        notes.length ? `- Key notes: ${notes.join("; ")}` : "- Key notes: -"
+      ];
+      try { await navigator.clipboard.writeText(lines.join("\n")); const btn = document.getElementById("copyXwBtn"), prev = btn.textContent; btn.textContent = "xW Copied!"; setTimeout(() => { btn.textContent = prev; }, 1400); } catch { alert("Clipboard access denied."); }
     });
 
     document.getElementById("exportBtn").addEventListener("click", () => {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        timerState,
-        logs: JSON.parse(localStorage.getItem(LOG_KEY) || "[]")
-      };
+      const nowIso = new Date().toISOString();
+      const payload = { schemaVersion: SCHEMA_VERSION, exportedAt: nowIso, dailyTargetXh, subjectColors: getSubjectColors(), intents: getIntents(), milestones: getMilestones(), breaks: getBreaks(), timerState, logs: JSON.parse(localStorage.getItem(LOG_KEY) || "[]") };
+      localStorage.setItem(BACKUP_META_KEY, JSON.stringify({ at: Date.now(), schemaVersion: SCHEMA_VERSION }));
+      updateBackupBadge();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "ape-calendar-backup.json";
-      a.click();
-      URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = `ape-calendar-backup-v${SCHEMA_VERSION}.json`; a.click(); URL.revokeObjectURL(url);
     });
-
-    document.getElementById("importBtn").addEventListener("click", () => {
-      document.getElementById("importFile").click();
-    });
-
+    document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
     document.getElementById("importFile").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+      const file = e.target.files[0]; if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const data = JSON.parse(reader.result);
-          if (Array.isArray(data.logs)) {
-            localStorage.setItem(LOG_KEY, JSON.stringify(data.logs));
-          }
-          if (data.timerState) {
-            timerState = data.timerState;
-            saveTimerState();
-          }
-          renderLogs();
-          updateTimerUI();
-        } catch {
-          alert("Invalid JSON backup file.");
-        }
+          const ver = data.schemaVersion || "3.19";
+          if (!Array.isArray(data.logs) && ver !== "3.16" && ver !== "3.17" && ver !== "3.18" && ver !== "3.19") { alert("Unsupported backup schema."); return; }
+          if (Array.isArray(data.logs)) localStorage.setItem(LOG_KEY, JSON.stringify(data.logs.map((l) => ({ ...l, tag: normalizeTag(l.tag) }))));
+          if (Array.isArray(data.breaks)) localStorage.setItem(BREAK_KEY, JSON.stringify(data.breaks));
+          if (Array.isArray(data.milestones)) localStorage.setItem(MILESTONE_KEY, JSON.stringify(data.milestones));
+          if (data.intents && typeof data.intents === "object") localStorage.setItem(INTENT_KEY, JSON.stringify(data.intents));
+          if (data.subjectColors && typeof data.subjectColors === "object") localStorage.setItem(SUBJECT_COLOR_KEY, JSON.stringify(data.subjectColors));
+          if (typeof data.dailyTargetXh === "number") { dailyTargetXh = data.dailyTargetXh; targetInput.value = dailyTargetXh; localStorage.setItem(TARGET_KEY, String(dailyTargetXh)); }
+          if (data.timerState) { timerState = data.timerState; saveTimerState(); }
+          updateBackupBadge(`Imported v${ver}`);
+          syncSubjectColorPicker(); syncDailyIntentInput(); renderLogs(); renderMilestones(); updateTimerUI();
+        } catch { alert("Invalid JSON backup file."); }
       };
       reader.readAsText(file);
     });
 
-    updateTodayAndEA();
-    updateTimerUI();
-    renderLogs();
-    setInterval(updateTimerUI, 500);
+    document.addEventListener("keydown", (e) => {
+      const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement && document.activeElement.tagName) || "");
+      if (e.code === "Space" && !isTyping) { e.preventDefault(); toggleTimerRun(); }
+      else if (e.key === "/" && !isTyping) { e.preventDefault(); showAllRows = true; renderLogs(); document.getElementById("logSearchInput").focus(); }
+      else if (e.key === "Escape") { if (editingLogId !== null) { editingLogId = null; renderLogs(); } else if (xmDrawerOpen) setXmDrawer(false); else document.getElementById("clearLogFiltersBtn").click(); }
+    });
+
+    let lastCycleKey = getXdCycleKey(new Date());
+    function syncCycleIfChanged() {
+      const now = new Date(), nowCycleKey = getXdCycleKey(now);
+      if (nowCycleKey !== lastCycleKey) { lastCycleKey = nowCycleKey; targetHitToday = false; syncDailyIntentInput(); updateTodayAndEA(); renderLogs(); renderMilestones(); }
+      else updateXhClock(now);
+    }
+
+    updateBackupBadge(); syncDailyIntentInput(); updateTodayAndEA(); renderMilestones(); updateTimerUI(); renderLogs(); updateSupernovaCountdown(performance.now());
+    setInterval(() => {
+      updateTimerUI(); syncCycleIfChanged();
+      if (timerState.running) saveTimerState();
+      else if (timerState.lastActiveAt && getXdCycleKey(new Date(timerState.lastActiveAt)) === getXdCycleKey(new Date())) renderLogs();
+    }, 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { syncCycleIfChanged(); updateTimerUI(); syncWakeLock(); applyFxState(); renderLogs(); }
+      else if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    });
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js").then((reg) => {
+          if (reg.waiting) document.getElementById("updateBanner").style.display = "flex";
+          reg.addEventListener("updatefound", () => {
+            const nw = reg.installing; if (!nw) return;
+            nw.addEventListener("statechange", () => { if (nw.state === "installed" && navigator.serviceWorker.controller) document.getElementById("updateBanner").style.display = "flex"; });
+          });
+        }).catch(() => {});
       });
+      document.getElementById("reloadAppBtn").addEventListener("click", () => window.location.reload());
     }
   </script>
 </body>
